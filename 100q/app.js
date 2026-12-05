@@ -47,6 +47,9 @@
   const READY_DELAY_MS = 700;
   // 画面が変わったあとの「準備中」の間は目安時間のカウントダウンを止める。ただし、この時間を過ぎたら始める
   const PREP_MAX_MS = 6000;
+  // フリー回答：前の発話（またはキーボード入力）からこの時間（ミリ秒）以上あいて話し始めたら、追記ではなく上書きする
+  // （「はい、次」だけの発話は除く）。普通に話しているときの短い区切りでは追記のまま
+  const OVERWRITE_GAP_MS = 3000;
   const YN_LABEL = { "yes": "はい", "no": "いいえ" };
   // フリー回答の確定コマンド（発話の末尾が「はい、次」で終わるとき）
   const NEXT_CMD = /[\s、。，．,.!！]*(?:はい|ハイ)[\s、。，．,.!！っ]*(?:次|つぎ|ツギ)へ?[\s、。，．,.!！]*$/;
@@ -252,7 +255,7 @@
   const speech = {
     rec: null, wanted: false, running: false, base: 0, seen: 0, error: "",
     pickTimer: 0, watchdog: 0, restartTimer: 0,
-    hasInterim: false, lastResult: 0, lastSoundStart: 0, downSince: 0, readyAt: Infinity,
+    hasInterim: false, lastResult: 0, lastSoundStart: 0, downSince: 0, readyAt: Infinity, uttStart: null,
     start() {
       if (!SR) return;
       this.wanted = true;
@@ -337,6 +340,7 @@
         this.base = 0;
         this.seen = 0;
         this.hasInterim = false;
+        this.uttStart = null;
         this.lastResult = performance.now();
         // 音声の取り込みが始まってから、少し置いて「話してOK」にする（onaudiostart が来なければここから数える）
         this.readyAt = performance.now() + READY_DELAY_MS;
@@ -367,8 +371,10 @@
       };
       r.onresult = (e) => {
         if (!mine()) return;
+        const now = performance.now();
         this.seen = e.results.length;
-        this.lastResult = performance.now();
+        this.lastResult = now;
+        if (this.uttStart === null) this.uttStart = now; // この発話の聞き取りが始まった時刻
         let interim = "";
         for (let i = e.resultIndex; i < e.results.length; i++) {
           if (i < this.base || !mine()) continue;
@@ -377,15 +383,18 @@
             this.base = i + 1;
             // 中身が空の確定結果（再開時や雑音で届くことがある）は無視する
             const alts = [...res].map((a) => a.transcript).filter((t) => t.trim());
+            const started = this.uttStart;
+            this.uttStart = null;
             if (!alts.length) { vlog("（中身が空の結果。無視）", "ng"); continue; }
             clearTimeout(this.pickTimer);
-            onSpeech(alts);
+            onSpeech(alts, started ?? now);
           } else {
             interim += res[0].transcript;
           }
         }
         if (!mine()) return; // 確定結果で質問が変わり、認識をやり直した
         this.hasInterim = !!interim.trim();
+        if (this.hasInterim && this.uttStart === null) this.uttStart = now;
         updateMic();
         if (this.hasInterim) onInterim(interim);
       };
@@ -559,6 +568,7 @@
     view.shownAt = performance.now() - (state.curMs || 0);
     view.renderedAt = performance.now();
     view.countFrom = null;
+    view.lastActivity = performance.now();
     state.curMs = 0;
     clearInterval(view.timer);
     view.timer = setInterval(tick, 100);
@@ -677,7 +687,7 @@
     }, INTERIM_PICK_MS);
   }
 
-  function onSpeech(alts) {
+  function onSpeech(alts, started = performance.now()) {
     if ($("play").hidden || !view.q) return;
     const q = view.q;
     const text = alts[0];
@@ -697,7 +707,12 @@
       const ta = $("ans");
       if (view.paused) {
         // 追記を止めている間も「はい、次」と「音声再開」は受け付ける
-        if (RESUME_CMD.test(norm(text))) { vlog(`「${text}」→ 音声入力を再開`, "ok"); setPaused(false); showHeard("音声入力を再開しました"); }
+        if (RESUME_CMD.test(norm(text))) {
+          vlog(`「${text}」→ 音声入力を再開`, "ok");
+          setPaused(false);
+          view.lastActivity = performance.now();
+          showHeard("音声入力を再開しました");
+        }
         else if (NEXT_CMD.test(text)) { vlog(`「${text}」→ 次へ`, "ok"); confirmFree(); }
         else { vlog(`「${text}」→ キーボード入力中のため追記せず`, "ng"); showHeard(`（キーボード入力中のため追記していません）${text}`); }
         return;
@@ -709,10 +724,20 @@
         showHeard(`（キーボード入力中のため追記していません）${text}`);
         return;
       }
-      vlog(`「${text}」→ 回答に追記${NEXT_CMD.test(ta.value + text.trim()) ? "して次へ" : ""}`, "ok");
-      // 末尾に追記する（カーソルが途中にあれば、その位置はそのまま）
-      const atEnd = ta.selectionStart === ta.value.length;
-      ta.setRangeText(text.trim(), ta.value.length, ta.value.length, atEnd ? "end" : "preserve");
+      const said = text.trim();
+      // しばらく間があいてから話し始めたら、言い直しとみなして上書きする（「はい、次」だけのときは除く）
+      const cmdOnly = NEXT_CMD.test(said) && !said.replace(NEXT_CMD, "").trim();
+      const overwrite = !cmdOnly && ta.value.trim() !== "" && started - view.lastActivity >= OVERWRITE_GAP_MS;
+      const base = overwrite ? "" : ta.value;
+      vlog(`「${text}」→ 回答に${overwrite ? "上書き" : "追記"}${NEXT_CMD.test(base + said) ? "して次へ" : ""}`, "ok");
+      if (overwrite) {
+        ta.value = said;
+      } else {
+        // 末尾に追記する（カーソルが途中にあれば、その位置はそのまま）
+        const atEnd = ta.selectionStart === ta.value.length;
+        ta.setRangeText(said, ta.value.length, ta.value.length, atEnd ? "end" : "preserve");
+      }
+      view.lastActivity = performance.now();
       showHeard("");
       if (NEXT_CMD.test(ta.value)) {
         ta.value = ta.value.replace(NEXT_CMD, "");
@@ -901,7 +926,7 @@
     });
     $("next").addEventListener("click", confirmFree);
     $("reset").addEventListener("click", resetInput);
-    $("resume-voice").addEventListener("click", () => { setPaused(false); $("ans").focus(); });
+    $("resume-voice").addEventListener("click", () => { setPaused(false); view.lastActivity = performance.now(); $("ans").focus(); });
     window.addEventListener("pagehide", keepCurrentTime);
     document.addEventListener("visibilitychange", () => { if (document.hidden) keepCurrentTime(); });
     $("skip").addEventListener("click", () => answer("", true));
@@ -909,7 +934,7 @@
     $("copy").addEventListener("click", copyResult);
     $("download").addEventListener("click", downloadResult);
     const ta = $("ans");
-    ta.addEventListener("input", () => { state.draft = ta.value; save(); autoSize(); });
+    ta.addEventListener("input", () => { state.draft = ta.value; view.lastActivity = performance.now(); save(); autoSize(); });
     // キーボードで直し始めたら、音声の追記を止める（プログラムからの書き換えでは beforeinput は起きない）
     ta.addEventListener("beforeinput", () => { if (speech.wanted && !view.paused) setPaused(true); });
     ta.addEventListener("compositionstart", () => { view.composing = true; if (speech.wanted && !view.paused) setPaused(true); });
@@ -936,7 +961,7 @@
     const voice = SR && speech.wanted;
     if (q.type === "free") {
       $("hint").textContent = voice
-        ? "話し終えたら「はい、次」・Enter・「次へ」ボタンで次へ。「リセット」で入力を消せます。キーボードで直し始めると音声の追記は止まり、「音声再開」と言うかボタンで再開します（止まっている間も「はい、次」は使えます）"
+        ? "話し終えたら「はい、次」・Enter・「次へ」ボタンで次へ。少し間をあけて話し直すと上書きされます。「リセット」で入力を消せます。キーボードで直し始めると音声の追記は止まり、「音声再開」と言うかボタンで再開します（止まっている間も「はい、次」は使えます）"
         : "入力したら Enter か「次へ」ボタンで次へ（Shift+Enter で改行）";
     } else {
       $("hint").textContent = voice ? "選択肢（または「1番」などの番号）を話すか、クリック・数字キーで選んでください。1語だけだと聞き取りにくいときは「朝です」「1番」のように言うと拾いやすくなります" : "クリックか数字キーで選んでください";
