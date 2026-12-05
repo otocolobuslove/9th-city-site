@@ -642,7 +642,7 @@
   }
 
   // ===== 音声の結果 =====
-  // 聞き取りの記録（調整用）。質問が変わっても残し、新しいものを上に数件だけ出す
+  // 聞き取りの記録。質問が変わっても残し、新しいものを上に数件だけ出す
   const VOICE_LOG_MAX = 6;
   function vlog(text, kind = "") {
     const ol = $("vl");
@@ -803,7 +803,7 @@
       listen.dataset.state = st;
       listen.textContent = { ready: "● 話してOK", hearing: "● 聞き取り中", wait: "○ 準備中…" }[st];
     }
-    $("voicelog").hidden = !(speech.wanted && $("show-log").checked);
+    $("voicelog").hidden = !speech.wanted;
     $("mic-error").textContent = speech.error;
     $("mic-error").hidden = !speech.error;
   }
@@ -931,9 +931,6 @@
 
   async function init() {
     $("limit").textContent = TIME_LIMIT_SEC;
-    const LOG_KEY = "9th-city-site/100q/show-log";
-    $("show-log").checked = localStorage.getItem(LOG_KEY) !== "0";
-    $("show-log").addEventListener("change", () => { localStorage.setItem(LOG_KEY, $("show-log").checked ? "1" : "0"); updateMic(); });
     bind();
     updateMic();
     askMicPermission();
