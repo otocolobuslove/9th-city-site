@@ -970,6 +970,7 @@
 
   async function init() {
     $("limit").textContent = TIME_LIMIT_SEC;
+    $("silence-sec").textContent = SILENCE_REFRESH_MS / 1000; // 設定を変えたら説明の秒数も合わせて変わる
     bind();
     updateMic();
     askMicPermission();
