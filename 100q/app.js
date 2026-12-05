@@ -229,17 +229,32 @@
   // ===== 音声認識 =====
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const speech = {
-    rec: null, wanted: false, running: false, base: 0, seen: 0, error: "", pickTimer: 0,
+    rec: null, wanted: false, running: false, starting: false, base: 0, seen: 0, error: "", pickTimer: 0, watchdog: 0,
     start() {
       if (!SR) return;
       this.wanted = true;
       this.error = "";
       if (!this.rec) this.setup();
-      if (!this.running) { try { this.rec.start(); } catch { /* 開始済み */ } }
+      this.ensure();
+      // 無音で止まったあとの再開に失敗しても、ここで拾い直す
+      clearInterval(this.watchdog);
+      this.watchdog = setInterval(() => this.ensure(), 2000);
       updateMic();
+    },
+    // 止まっていたら開始する。開始に失敗したら（前の認識がまだ終わりきっていないなど）少し待って再試行する
+    ensure() {
+      if (!this.wanted || this.running || this.starting) return;
+      this.starting = true;
+      try {
+        this.rec.start();
+      } catch {
+        this.starting = false;
+        setTimeout(() => this.ensure(), 500);
+      }
     },
     stop() {
       this.wanted = false;
+      clearInterval(this.watchdog);
       if (this.rec && this.running) this.rec.abort();
       updateMic();
     },
@@ -251,12 +266,13 @@
       r.continuous = true;
       r.interimResults = true;
       r.maxAlternatives = 3;
-      r.onstart = () => { this.running = true; this.base = 0; this.seen = 0; updateMic(); };
+      r.onstart = () => { this.running = true; this.starting = false; this.base = 0; this.seen = 0; updateMic(); };
       r.onend = () => {
         this.running = false;
+        this.starting = false;
         updateMic();
-        // 無音などで止まったら自動で再開する
-        if (this.wanted) setTimeout(() => { if (this.wanted && !this.running) { try { r.start(); } catch { /* 開始済み */ } } }, 300);
+        // 無音などで止まったら自動で再開する（キーボードで入力している間にもよく止まる）
+        if (this.wanted) setTimeout(() => this.ensure(), 250);
       };
       r.onerror = (e) => {
         if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") {
@@ -301,7 +317,7 @@
 
   // ===== 画面 =====
   // paused: フリー回答でキーボード入力を始めたら、音声をテキストボックスに追記するのを止める
-  const view = { set: null, q: null, shownAt: 0, timer: 0, over: false, cand: [], paused: false };
+  const view = { set: null, q: null, shownAt: 0, timer: 0, over: false, cand: [], paused: false, composing: false };
 
   const fmtTime = (ms) => {
     const s = Math.floor(ms / 1000);
@@ -548,7 +564,15 @@
         else showHeard(`（キーボード入力中のため追記していません）${text}`);
         return;
       }
-      ta.value = ta.value + text.trim();
+      if (view.composing) {
+        // 日本語入力の変換中に書き込むと、変換中の文字が消えてしまうので書き込まない
+        setPaused(true);
+        showHeard(`（キーボード入力中のため追記していません）${text}`);
+        return;
+      }
+      // 末尾に追記する（カーソルが途中にあれば、その位置はそのまま）
+      const atEnd = ta.selectionStart === ta.value.length;
+      ta.setRangeText(text.trim(), ta.value.length, ta.value.length, atEnd ? "end" : "preserve");
       showHeard("");
       if (NEXT_CMD.test(ta.value)) {
         ta.value = ta.value.replace(NEXT_CMD, "");
@@ -731,6 +755,8 @@
     ta.addEventListener("input", () => { state.draft = ta.value; save(); autoSize(); });
     // キーボードで直し始めたら、音声の追記を止める（プログラムからの書き換えでは beforeinput は起きない）
     ta.addEventListener("beforeinput", () => { if (speech.wanted && !view.paused) setPaused(true); });
+    ta.addEventListener("compositionstart", () => { view.composing = true; if (speech.wanted && !view.paused) setPaused(true); });
+    ta.addEventListener("compositionend", () => { view.composing = false; });
     ta.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
