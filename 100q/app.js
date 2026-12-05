@@ -31,7 +31,11 @@
   const INTERIM_PICK_MS = 450;
   // 音声認識は無音が続くとブラウザ側で区切られ、その切り替わりの最中に話すと聞き落とす。
   // そこで、この時間（ミリ秒）音がなければこちらから認識をやり直し、次に話すときに備えておく
-  const SILENCE_REFRESH_MS = 2500;
+  const SILENCE_REFRESH_MS = 5000;
+  // 認識をやり直すとき、前の認識を止めてから新しく開始するまでの間（ミリ秒）
+  const RESTART_GAP_MS = 300;
+  // 音声の取り込みが始まってから「話してOK」を出すまでの時間（ミリ秒）。それまでは「準備中」
+  const READY_DELAY_MS = 700;
   const YN_LABEL = { "yes": "はい", "no": "いいえ" };
   // フリー回答の確定コマンド（発話の末尾が「はい、次」で終わるとき）
   const NEXT_CMD = /[\s、。，．,.!！]*(?:はい|ハイ)[\s、。，．,.!！っ]*(?:次|つぎ|ツギ)へ?[\s、。，．,.!！]*$/;
@@ -232,97 +236,126 @@
   // ===== 音声認識 =====
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const speech = {
-    rec: null, wanted: false, running: false, starting: false, base: 0, seen: 0, error: "", pickTimer: 0, watchdog: 0,
-    hasInterim: false, lastResult: 0, lastSoundStart: 0, downSince: 0,
+    rec: null, wanted: false, running: false, base: 0, seen: 0, error: "",
+    pickTimer: 0, watchdog: 0, restartTimer: 0,
+    hasInterim: false, lastResult: 0, lastSoundStart: 0, downSince: 0, readyAt: Infinity,
     start() {
       if (!SR) return;
       this.wanted = true;
       this.error = "";
-      if (!this.rec) this.setup();
-      this.ensure();
+      if (!this.rec && !this.restartTimer) this.scheduleOpen();
       clearInterval(this.watchdog);
-      this.watchdog = setInterval(() => this.check(), 500);
+      this.watchdog = setInterval(() => this.check(), 250);
       updateMic();
-    },
-    // 止まっていたら開始する。開始に失敗したら（前の認識がまだ終わりきっていないなど）少し待って再試行する
-    ensure() {
-      if (!this.wanted || this.running || this.starting) return;
-      this.starting = true;
-      try {
-        this.rec.start();
-      } catch {
-        this.starting = false;
-        setTimeout(() => this.ensure(), 150);
-      }
-    },
-    // 定期的に呼ぶ：止まっていたら再開し、言葉が聞き取れない状態が続いていたら認識をやり直す
-    check() {
-      this.ensure();
-      const now = performance.now();
-      const quiet = now - this.lastResult;
-      // 途中結果がある間はやり直さない（ただし、そのまま長く動きがなければやり直す）。
-      // 音が出始めた直後（言葉として聞き取られる前）もやり直さない。雑音でも音は検出されるので、音がしている間ずっと待つことはしない
-      const busy = (this.hasInterim || now - this.lastSoundStart < 1500) && quiet < SILENCE_REFRESH_MS * 3;
-      if (this.running && quiet > SILENCE_REFRESH_MS && !busy) this.refresh();
-      updateMic();
-    },
-    // 認識をやり直す（onend ですぐに開始し直す）
-    refresh() {
-      this.hasInterim = false;
-      this.lastResult = performance.now();
-      if (this.running) this.rec.abort();
     },
     stop() {
       this.wanted = false;
       clearInterval(this.watchdog);
-      if (this.rec && this.running) this.rec.abort();
+      this.close();
+      updateMic();
+    },
+    // 認識を新しく作って開始する（止めたものを使い回さず、毎回作り直す）
+    open() {
+      clearTimeout(this.restartTimer);
+      this.restartTimer = 0;
+      if (!this.wanted) return;
+      const r = this.create();
+      this.rec = r;
+      try {
+        r.start();
+      } catch {
+        this.rec = null;
+        this.scheduleOpen(); // 開始に失敗したら少し待ってやり直す
+      }
+    },
+    // 今の認識を止めて捨てる。止めた認識から遅れて届くイベントは無視する
+    close() {
+      clearTimeout(this.restartTimer);
+      this.restartTimer = 0;
+      const r = this.rec;
+      this.rec = null;
+      this.running = false;
+      this.hasInterim = false;
+      this.readyAt = Infinity;
+      this.downSince = performance.now();
+      if (r) { try { r.abort(); } catch { /* 停止済み */ } }
+    },
+    // 前の認識が終わりきるまで少し間をあけてから、新しく開始する
+    scheduleOpen() {
+      clearTimeout(this.restartTimer);
+      this.restartTimer = setTimeout(() => this.open(), RESTART_GAP_MS);
+    },
+    // 認識をやり直す
+    refresh() {
+      if (!this.wanted) return;
+      this.close();
+      this.scheduleOpen();
+      updateMic();
+    },
+    // 定期的に呼ぶ：止まっていたら開始し、言葉が聞き取れない状態が続いていたらやり直す
+    check() {
+      if (this.wanted && !this.rec && !this.restartTimer) this.open();
+      const now = performance.now();
+      const quiet = now - this.lastResult;
+      // 途中結果がある間や、音が出始めた直後（言葉として聞き取られる前）はやり直さない。
+      // ただし雑音でも音は検出されるので、待つのは一定時間まで
+      const busy = (this.hasInterim || now - this.lastSoundStart < 1500) && quiet < SILENCE_REFRESH_MS * 3;
+      if (this.running && now >= this.readyAt && quiet > SILENCE_REFRESH_MS && !busy) this.refresh();
       updateMic();
     },
     // 質問が変わったら、それまでの発話は使わず、認識もやり直して新しい状態から聞き取る
     reset() {
-      this.base = this.seen;
       clearTimeout(this.pickTimer);
       showHeard("");
-      if (this.wanted) this.refresh();
+      this.refresh();
       updateMic();
     },
-    setup() {
+    create() {
       const r = new SR();
       r.lang = "ja-JP";
       r.continuous = true;
       r.interimResults = true;
       r.maxAlternatives = 3;
+      const mine = () => r === this.rec;
       r.onstart = () => {
+        if (!mine()) return;
         this.running = true;
-        this.starting = false;
         this.base = 0;
         this.seen = 0;
         this.hasInterim = false;
         this.lastResult = performance.now();
+        // 音声の取り込みが始まってから、少し置いて「話してOK」にする（onaudiostart が来なければここから数える）
+        this.readyAt = performance.now() + READY_DELAY_MS;
+        updateMic();
+      };
+      r.onaudiostart = () => {
+        if (!mine()) return;
+        this.readyAt = performance.now() + READY_DELAY_MS;
+        this.lastResult = performance.now();
         updateMic();
       };
       r.onend = () => {
-        this.running = false;
-        this.starting = false;
-        this.downSince = performance.now();
+        if (!mine()) return;
+        // 無音などでブラウザ側が止めたら、作り直して再開する（キーボードで入力している間にもよく止まる）
+        this.close();
+        this.scheduleOpen();
         updateMic();
-        // 無音などで止まったら、すぐに再開する（キーボードで入力している間にもよく止まる）
-        if (this.wanted) this.ensure();
       };
-      r.onsoundstart = () => { this.lastSoundStart = performance.now(); };
+      r.onsoundstart = () => { if (mine()) this.lastSoundStart = performance.now(); };
       r.onerror = (e) => {
+        if (!mine()) return;
         if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") {
-          this.wanted = false;
           this.error = "マイクが使えません。ブラウザのマイクの許可を確認してください。キーボードとクリックで続けられます。";
-          updateMic();
+          this.stop();
         }
       };
       r.onresult = (e) => {
+        if (!mine()) return;
         this.seen = e.results.length;
         this.lastResult = performance.now();
         let interim = "";
         for (let i = e.resultIndex; i < e.results.length; i++) {
-          if (i < this.base) continue;
+          if (i < this.base || !mine()) continue;
           const res = e.results[i];
           if (res.isFinal) {
             this.base = i + 1;
@@ -335,11 +368,12 @@
             interim += res[0].transcript;
           }
         }
+        if (!mine()) return; // 確定結果で質問が変わり、認識をやり直した
         this.hasInterim = !!interim.trim();
         updateMic();
         if (this.hasInterim) onInterim(interim);
       };
-      this.rec = r;
+      return r;
     },
   };
 
@@ -708,7 +742,7 @@
     const listen = $("listen");
     listen.hidden = !speech.wanted;
     // 「聞き取り中」は、実際に言葉が聞き取れている（途中結果が出ている）ときだけ
-    const st = !speech.running ? "wait" : speech.hasInterim ? "hearing" : "ready";
+    const st = speech.hasInterim ? "hearing" : !speech.running || performance.now() < speech.readyAt ? "wait" : "ready";
     if (listen.dataset.state !== st) {
       listen.dataset.state = st;
       listen.textContent = { ready: "● 話してOK", hearing: "● 聞き取り中", wait: "○ 準備中…" }[st];
