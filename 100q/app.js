@@ -4,7 +4,9 @@
 (() => {
   // ===== 設定 =====
   const TIME_LIMIT_SEC = 5; // 1問ごとの目安時間（秒）
+  // 途中保存の sessionStorage のキー。タブ（ブラウザ）を閉じると消え、リロードでは残る
   const STORAGE_KEY = "9th-city-site/100q/v3"; // 同じ github.io オリジンの他サイトと衝突しないようプレフィックスを付ける
+  const OLD_LOCAL_KEYS = ["9th-city-site/100q/v1", "9th-city-site/100q/v2", "9th-city-site/100q/v3"]; // 以前 localStorage に保存していたキー（読み込み時に消す）
   // 表示順。先頭（誤りのないもの）がはじめから選ばれる
   const SET_FILES = [
     { id: "practice", file: "sets/practice.txt" },
@@ -68,7 +70,7 @@
 
   const $ = (id) => document.getElementById(id);
   const sets = {}; // id -> 解釈済みのセット
-  let state = null; // 進行中の状態（localStorage に保存する）
+  let state = null; // 進行中の状態（sessionStorage に保存する）
 
   // ===== 質問データの解釈 =====
   function norm(s) {
@@ -227,12 +229,12 @@
 
   // ===== 保存 =====
   function save() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* 保存できない環境では何もしない */ }
+    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* 保存できない環境では何もしない */ }
   }
 
   function loadSaved() {
     let s;
-    try { s = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch { return null; }
+    try { s = JSON.parse(sessionStorage.getItem(STORAGE_KEY)); } catch { return null; }
     if (!s || s.v !== 3) return null;
     const set = sets[s.set];
     if (!set || set.errors.length) return null;
@@ -974,6 +976,8 @@
     bind();
     updateMic();
     askMicPermission();
+    // 以前の版が localStorage に残した途中保存を消す
+    try { for (const k of OLD_LOCAL_KEYS) localStorage.removeItem(k); } catch { /* 使えない環境では何もしない */ }
     await Promise.all(SET_FILES.map(async ({ id, file }) => {
       try {
         const res = await fetch(file, { cache: "no-cache" });
