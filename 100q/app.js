@@ -233,7 +233,7 @@
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const speech = {
     rec: null, wanted: false, running: false, starting: false, base: 0, seen: 0, error: "", pickTimer: 0, watchdog: 0,
-    hearing: false, hasInterim: false, lastSound: 0, downSince: 0,
+    hasInterim: false, lastResult: 0, lastSoundStart: 0, downSince: 0,
     start() {
       if (!SR) return;
       this.wanted = true;
@@ -255,17 +255,22 @@
         setTimeout(() => this.ensure(), 150);
       }
     },
-    // 定期的に呼ぶ：止まっていたら再開し、無音が続いていたら認識をやり直す
+    // 定期的に呼ぶ：止まっていたら再開し、言葉が聞き取れない状態が続いていたら認識をやり直す
     check() {
       this.ensure();
-      // 聞き取りの途中（音がしている・途中結果がある）ならやり直さない。ただし、その状態のまま長く動きがなければやり直す
-      const quiet = performance.now() - this.lastSound;
-      const busy = this.hearing || this.hasInterim;
-      if (this.running && (busy ? quiet > SILENCE_REFRESH_MS * 3 : quiet > SILENCE_REFRESH_MS)) {
-        this.lastSound = performance.now();
-        this.rec.abort(); // onend ですぐに開始し直す
-      }
+      const now = performance.now();
+      const quiet = now - this.lastResult;
+      // 途中結果がある間はやり直さない（ただし、そのまま長く動きがなければやり直す）。
+      // 音が出始めた直後（言葉として聞き取られる前）もやり直さない。雑音でも音は検出されるので、音がしている間ずっと待つことはしない
+      const busy = (this.hasInterim || now - this.lastSoundStart < 1500) && quiet < SILENCE_REFRESH_MS * 3;
+      if (this.running && quiet > SILENCE_REFRESH_MS && !busy) this.refresh();
       updateMic();
+    },
+    // 認識をやり直す（onend ですぐに開始し直す）
+    refresh() {
+      this.hasInterim = false;
+      this.lastResult = performance.now();
+      if (this.running) this.rec.abort();
     },
     stop() {
       this.wanted = false;
@@ -273,8 +278,14 @@
       if (this.rec && this.running) this.rec.abort();
       updateMic();
     },
-    // 質問が変わったら、それまでの発話は使わない
-    reset() { this.base = this.seen; clearTimeout(this.pickTimer); showHeard(""); },
+    // 質問が変わったら、それまでの発話は使わず、認識もやり直して新しい状態から聞き取る
+    reset() {
+      this.base = this.seen;
+      clearTimeout(this.pickTimer);
+      showHeard("");
+      if (this.wanted) this.refresh();
+      updateMic();
+    },
     setup() {
       const r = new SR();
       r.lang = "ja-JP";
@@ -286,9 +297,8 @@
         this.starting = false;
         this.base = 0;
         this.seen = 0;
-        this.hearing = false;
         this.hasInterim = false;
-        this.lastSound = performance.now();
+        this.lastResult = performance.now();
         updateMic();
       };
       r.onend = () => {
@@ -299,8 +309,7 @@
         // 無音などで止まったら、すぐに再開する（キーボードで入力している間にもよく止まる）
         if (this.wanted) this.ensure();
       };
-      r.onsoundstart = () => { this.hearing = true; this.lastSound = performance.now(); updateMic(); };
-      r.onsoundend = () => { this.hearing = false; this.lastSound = performance.now(); updateMic(); };
+      r.onsoundstart = () => { this.lastSoundStart = performance.now(); };
       r.onerror = (e) => {
         if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") {
           this.wanted = false;
@@ -310,7 +319,7 @@
       };
       r.onresult = (e) => {
         this.seen = e.results.length;
-        this.lastSound = performance.now();
+        this.lastResult = performance.now();
         let interim = "";
         for (let i = e.resultIndex; i < e.results.length; i++) {
           if (i < this.base) continue;
@@ -327,6 +336,7 @@
           }
         }
         this.hasInterim = !!interim.trim();
+        updateMic();
         if (this.hasInterim) onInterim(interim);
       };
       this.rec = r;
@@ -697,7 +707,8 @@
     // 聞き取りの状態：話し始めてよいか（ready）、音を拾っている（hearing）、切り替え中（wait）
     const listen = $("listen");
     listen.hidden = !speech.wanted;
-    const st = !speech.running ? "wait" : speech.hearing ? "hearing" : "ready";
+    // 「聞き取り中」は、実際に言葉が聞き取れている（途中結果が出ている）ときだけ
+    const st = !speech.running ? "wait" : speech.hasInterim ? "hearing" : "ready";
     if (listen.dataset.state !== st) {
       listen.dataset.state = st;
       listen.textContent = { ready: "● 話してOK", hearing: "● 聞き取り中", wait: "○ 準備中…" }[st];
