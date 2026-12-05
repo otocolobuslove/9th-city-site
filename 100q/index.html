@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>100の質問</title>
+<meta name="description" content="配信でおなじみの「100の質問」に、音声やキーボードで1問ずつ答えていくページです。回答は最後に一覧でコピー・ダウンロードできます。">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --page: #edf6f3;
+    --paper: #ffffff;
+    --text: #1b2a28;
+    --muted: #566b67;
+    --title: #0f4f45;
+    --accent: #1a7064;
+    --accent-ink: #ffffff;
+    --soft: #e1f3ee;
+    --soft-2: #f2faf7;
+    --line: #c2ddd5;
+    --warn: #a14a06;
+    --warn-bg: #fff3e2;
+    --danger: #b3261e;
+    --danger-bg: #ffe9e6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b1614; --paper: #12201d; --text: #dcebe7; --muted: #93aaa4; --title: #8fe0cf;
+      --accent: #7fd8c7; --accent-ink: #0b1614; --soft: #17302b; --soft-2: #132622;
+      --line: #2a4a43; --warn: #f2b26b; --warn-bg: #3a2814; --danger: #ff9b92; --danger-bg: #3d1a17;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--text);
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    line-height: 1.7;
+  }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.7rem; margin: 8px 0 20px; text-align: center; color: var(--title); }
+  h2 { font-size: 1.05rem; margin: 0 0 8px; color: var(--title); }
+  .card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+    padding: 18px 20px; margin: 0 0 16px;
+  }
+  button {
+    font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink); padding: 10px 22px; font-weight: bold;
+  }
+  button.ghost { background: transparent; color: var(--accent); }
+  button:focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
+  .center { text-align: center; }
+  .notes { margin: 0; padding-left: 1.3em; font-size: .9rem; color: var(--muted); }
+  .notes li { margin: 2px 0; }
+  .warn { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 12px; margin: 8px 0 0; }
+  [hidden] { display: none !important; }
+
+  /* スタート画面 */
+  #setlist { display: grid; gap: 8px; margin: 0 0 14px; }
+  label.set {
+    display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 10px 14px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--soft-2); cursor: pointer;
+  }
+  label.set:has(input:checked) { border-color: var(--accent); background: var(--soft); }
+  label.set:has(input:disabled) { opacity: .6; cursor: default; }
+  label.set input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+  label.set small { color: var(--muted); }
+  label.set .err { flex-basis: 100%; color: var(--danger); font-size: .85rem; }
+  .mic-opt { display: flex; gap: 8px; align-items: center; margin: 0 0 14px; }
+  .mic-opt input { accent-color: var(--accent); width: 18px; height: 18px; }
+  #resume { border-color: var(--accent); }
+  #resume p { margin: 0 0 10px; }
+
+  /* 回答画面 */
+  .bar {
+    display: flex; align-items: center; gap: 12px; margin: 0 0 12px; font-variant-numeric: tabular-nums;
+  }
+  #progress { font-weight: bold; font-size: 1.15rem; color: var(--accent); white-space: nowrap; min-width: 5.5em; }
+  .pbar { flex: 1; height: 8px; border-radius: 99px; background: var(--soft); overflow: hidden; border: 1px solid var(--line); }
+  #pfill { height: 100%; background: var(--accent); transition: width .2s; }
+  .bar button { padding: 6px 12px; font-size: .85rem; font-weight: normal; white-space: nowrap; }
+  .total { white-space: nowrap; color: var(--muted); font-size: .9rem; }
+  .total b { color: var(--text); font-size: 1.05rem; }
+  .voice-paused { margin: 4px 0 0; }
+  .voice-paused button { padding: 6px 14px; font-size: .9rem; }
+  .ra small { color: var(--muted); font-weight: normal; font-size: .8rem; margin-left: .5em; }
+  .result-total { margin: 0 0 8px; color: var(--muted); }
+  .result-total b { color: var(--text); }
+  #mic { background: transparent; color: var(--muted); border-color: var(--line); }
+  #mic.on { color: var(--accent); border-color: var(--accent); }
+  #mic.live { background: var(--soft); }
+
+  #qcard { position: relative; padding: 22px 24px 20px; border-width: 2px; transition: background .25s, border-color .25s; }
+  #qcard.enter { animation: q-in .2s ease-out; }
+  @keyframes q-in { from { opacity: 0; transform: translateY(10px); } }
+  .qtop { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  #chapter { font-size: .8rem; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 0 10px; }
+  #timerbox { text-align: right; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--muted); }
+  #timerbox small { display: block; font-size: .75rem; }
+  #timer { font-size: 2rem; font-weight: bold; color: var(--accent); }
+  #timerbox.over #timer, #timerbox.over small { color: var(--danger); }
+  #qtext { font-size: 1.9rem; font-weight: bold; margin: 10px 0 18px; line-height: 1.45; overflow-wrap: anywhere; }
+
+  /* 時間切れ：目立たせるが、回答の邪魔はしない */
+  #qcard.over { background: var(--danger-bg); border-color: var(--danger); animation: hurry 1s ease-in-out infinite alternate; }
+  @keyframes hurry { to { border-color: var(--warn); } }
+  #overmsg { display: none; color: var(--danger); font-weight: bold; margin: 0 0 8px; }
+  #qcard.over #overmsg { display: block; }
+
+  #ans {
+    width: 100%; font: inherit; font-size: 1.3rem; padding: 10px 12px; border-radius: 8px; resize: none;
+    border: 2px solid var(--line); background: var(--paper); color: var(--text); min-height: 3.2em; overflow: hidden;
+  }
+  #ans:focus { outline: none; border-color: var(--accent); }
+  #heard { min-height: 1.6em; margin: 6px 0 0; color: var(--muted); }
+  #choices { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 10px; }
+  .choice {
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px; font-size: 1.3rem;
+    background: var(--soft-2); color: var(--text); border: 2px solid var(--line); text-align: left;
+  }
+  .choice:hover { border-color: var(--accent); }
+  .choice .key {
+    flex: none; width: 1.7em; height: 1.7em; display: grid; place-items: center; border-radius: 50%;
+    background: var(--accent); color: var(--accent-ink); font-size: .8rem;
+  }
+  .choice.prev { border-style: dashed; border-color: var(--muted); }
+  .choice.cand { border-color: var(--warn); background: var(--warn-bg); box-shadow: 0 0 0 3px var(--warn-bg); }
+  #say { min-height: 1.6em; margin: 8px 0 0; color: var(--warn); font-size: .95rem; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
+  .actions .spacer { flex: 1; }
+  #back { font-weight: normal; font-size: .9rem; padding: 8px 14px; }
+  #skip { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .hint { font-size: .9rem; color: var(--muted); margin: 0; }
+  #last { font-size: .85rem; color: var(--muted); margin: 4px 0 0; min-height: 1.5em; }
+
+  /* 結果画面 */
+  #rlist { margin: 0; padding-left: 2.6em; }
+  #rlist li { padding: 6px 0; border-bottom: 1px dashed var(--line); }
+  #rlist li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .rq { color: var(--muted); font-size: .9rem; }
+  .ra { font-weight: bold; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ra.skipped { color: var(--danger); font-weight: normal; }
+  .result-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+  #copy-msg { color: var(--accent); font-weight: bold; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #qcard.enter, #qcard.over { animation: none; }
+  }
+  @media (max-width: 640px) { .pbar { display: none; } .bar { justify-content: flex-end; } #progress { margin-right: auto; } }
+  @media (max-width: 560px) {
+    #qtext { font-size: 1.45rem; }
+    #choices { grid-template-columns: 1fr; }
+    .card { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <!-- スタート画面 -->
+  <section id="start">
+    <h1>100の質問</h1>
+    <p id="loading" class="center">読み込み中…</p>
+    <noscript><p class="warn">このページは JavaScript を使います。</p></noscript>
+    <div id="start-form" hidden>
+      <section class="card" id="resume" hidden>
+        <h2>前回の続き</h2>
+        <p><b id="resume-title"></b>（<span id="resume-progress"></span>）</p>
+        <button type="button" id="resume-btn">続きから再開</button>
+      </section>
+
+      <section class="card">
+        <h2>質問セットを選ぶ</h2>
+        <div id="setlist"></div>
+        <label class="mic-opt"><input type="checkbox" id="use-mic" checked> 音声で答える（マイクを使う）</label>
+        <p class="warn" id="mic-denied" hidden>マイクが許可されていないため、キーボードとクリックで答えます。音声で答えるには、アドレスバーの左のアイコンからマイクを許可して、ページを読み込み直してください。</p>
+        <p class="warn" id="no-sr" hidden>このブラウザは音声認識に対応していないため、キーボードとクリックで答えます（音声で答えるには PC 版の Chrome か Edge を使ってください）。</p>
+        <p class="center" style="margin:0"><button type="button" id="start-btn">最初から始める</button></p>
+      </section>
+
+      <section class="card">
+        <h2>遊び方</h2>
+        <ul class="notes">
+          <li>質問は1問ずつ出ます。目安時間は1問<span id="limit">5</span>秒です。過ぎても答えられますが、スキップもできるようになります。</li>
+          <li>自由に答える質問は、話し終えたら「はい、次」と言うか Enter で次へ進みます。聞き取った文字はキーボードで直せます。</li>
+          <li>入力中の回答は、「リセット」ボタンか、音声で「リセット」と言うと消せます。キーボードで直し始めると、音声はテキストボックスに追記されなくなります（「音声入力を再開」か、次の質問で元に戻ります）。</li>
+          <li>はい/いいえの質問は「Yes」「No」で答えます（音声なら「イエス」「ノー」）。選択式の質問は、選択肢を話すか、クリック・数字キーで選ぶとすぐ次へ進みます。</li>
+          <li>前の質問には戻れません。ただし「〜は好き？」のような分岐の質問のすぐ次でだけ、1つ前に戻って答え直せます。</li>
+          <li>途中で閉じても、このブラウザに保存されるので続きから再開できます。最初からやり直すときは、この画面から始め直してください。</li>
+          <li>最後に、質問・回答・回答時間の一覧を CSV でコピーしたりダウンロードしたりできます。</li>
+          <li>回答はこのブラウザの中にだけ保存され、外部には送りません。ただし音声で答える場合、音声はブラウザの提供元（Google や Microsoft）のサーバーに送られて文字に変換されます。</li>
+        </ul>
+      </section>
+    </div>
+  </section>
+
+  <!-- 回答画面 -->
+  <section id="play" hidden>
+    <div class="bar">
+      <span id="progress">1 / 100</span>
+      <span class="total">経過 <b id="total">0:00</b></span>
+      <div class="pbar"><div id="pfill"></div></div>
+      <button type="button" id="mic">🎤 音声オフ</button>
+      <button type="button" class="ghost" id="to-start">スタート画面へ</button>
+    </div>
+    <p class="warn" id="mic-error" hidden></p>
+
+    <section class="card" id="qcard" aria-live="polite">
+      <div class="qtop">
+        <span id="chapter"></span>
+        <div id="timerbox"><small id="timer-label">目安 あと</small><span id="timer">5秒</span></div>
+      </div>
+      <p id="qtext"></p>
+      <p id="overmsg">時間切れ！ さくっと答えよう</p>
+      <div id="free">
+        <textarea id="ans" rows="1" autocomplete="off" aria-label="回答"></textarea>
+        <p id="heard"></p>
+        <p class="voice-paused" id="resume-voice-row"><button type="button" class="ghost" id="resume-voice" hidden>🎤 音声入力を再開</button></p>
+      </div>
+      <div id="choices"></div>
+      <p id="say"></p>
+    </section>
+
+    <div class="actions">
+      <button type="button" class="ghost" id="back" hidden>← 戻る</button>
+      <span class="spacer"></span>
+      <button type="button" class="ghost" id="reset">リセット</button>
+      <button type="button" id="skip" hidden>スキップ</button>
+      <button type="button" id="next">次へ →</button>
+    </div>
+    <p class="hint" id="hint"></p>
+    <p id="last"></p>
+  </section>
+
+  <!-- 結果画面 -->
+  <section id="result" hidden>
+    <h1>100の質問 結果</h1>
+    <section class="card">
+      <h2 id="result-title"></h2>
+      <p class="result-total">総経過時間 <b id="result-total"></b></p>
+      <ol id="rlist"></ol>
+    </section>
+    <div class="result-actions">
+      <button type="button" id="copy">CSV をコピー</button>
+      <button type="button" id="download">CSV をダウンロード</button>
+      <button type="button" class="ghost" id="to-start-2">スタート画面へ</button>
+      <span id="copy-msg"></span>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
