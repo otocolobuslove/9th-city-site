@@ -289,14 +289,16 @@
           const res = e.results[i];
           if (res.isFinal) {
             this.base = i + 1;
+            // 中身が空の確定結果（再開時や雑音で届くことがある）は無視する
+            const alts = [...res].map((a) => a.transcript).filter((t) => t.trim());
+            if (!alts.length) continue;
             clearTimeout(this.pickTimer);
-            const alts = [...res].map((a) => a.transcript);
             onSpeech(alts);
           } else {
             interim += res[0].transcript;
           }
         }
-        if (interim) onInterim(interim);
+        if (interim.trim()) onInterim(interim);
       };
       this.rec = r;
     },
