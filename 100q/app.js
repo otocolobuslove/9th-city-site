@@ -20,8 +20,16 @@
   };
   // はい/いいえの質問は「Yes」「No」で答える（「はい、次」の「はい」と混ざらないように、「はい」「いいえ」では選ばない）。
   // 質問データの分岐は「- はい →」「- いいえ →」のままでよい（Yes / No に読み替える）
-  const YES = ["イエス", "yes"];
-  const NO = ["ノー", "no", "脳"];
+  // 短い言葉は聞き取りの表記ゆれが大きいので、出やすい表記も入れておく
+  const YES = ["イエス", "yes", "家す", "言えす", "いえす", "Yes!", "イェス"];
+  const NO = ["ノー", "no", "ノウ", "のう", "脳", "能", "農", "now", "know"];
+  // 選択肢の番号を話して選ぶときの言い方（「1番」「いちばん」など）
+  const NUM_WORDS = [
+    ["1", "一", "いち"], ["2", "二", "に"], ["3", "三", "さん"], ["4", "四", "よん"], ["5", "五", "ご"],
+    ["6", "六", "ろく"], ["7", "七", "なな"], ["8", "八", "はち"], ["9", "九", "きゅう"],
+  ];
+  // 途中の認識結果で1つに決まったら、この時間（ミリ秒）だけ待って変わらなければ選ぶ
+  const INTERIM_PICK_MS = 450;
   const YN_LABEL = { "はい": "Yes", "いいえ": "No", "yes": "Yes", "no": "No" };
   // フリー回答の確定コマンド（発話の末尾が「はい、次」で終わるとき）
   const NEXT_CMD = /[\s、。，．,.!！]*(?:はい|ハイ)[\s、。，．,.!！っ]*(?:次|つぎ|ツギ)へ?[\s、。，．,.!！]*$/;
@@ -76,6 +84,9 @@
           choices = ["Yes", "No"];
         }
         const q = { id: qid, type, q: body, chapter, close: tags.includes("締め"), opts: choices.map(parseChoice), branch: {} };
+        q.opts.forEach((o, i) => {
+          for (const w of NUM_WORDS[i] || []) o.keys.push(norm(`${w}番`), norm(`${w}ばん`));
+        });
         if (q.type === "yn") {
           q.opts[0].keys.push(...YES.map(norm));
           q.opts[1].keys.push(...NO.map(norm));
@@ -207,7 +218,7 @@
   // ===== 音声認識 =====
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const speech = {
-    rec: null, wanted: false, running: false, base: 0, seen: 0, error: "",
+    rec: null, wanted: false, running: false, base: 0, seen: 0, error: "", pickTimer: 0,
     start() {
       if (!SR) return;
       this.wanted = true;
@@ -222,7 +233,7 @@
       updateMic();
     },
     // 質問が変わったら、それまでの発話は使わない
-    reset() { this.base = this.seen; showHeard(""); },
+    reset() { this.base = this.seen; clearTimeout(this.pickTimer); showHeard(""); },
     setup() {
       const r = new SR();
       r.lang = "ja-JP";
@@ -251,13 +262,14 @@
           const res = e.results[i];
           if (res.isFinal) {
             this.base = i + 1;
+            clearTimeout(this.pickTimer);
             const alts = [...res].map((a) => a.transcript);
             onSpeech(alts);
           } else {
             interim += res[0].transcript;
           }
         }
-        if (interim) showHeard(interim, true);
+        if (interim) onInterim(interim);
       };
       this.rec = r;
     },
@@ -498,6 +510,19 @@
     $("heard").textContent = text ? (interim ? `認識中：${text}` : text) : "";
   }
 
+  // 途中の認識結果：表示し、選択式で1つに決まったら少し待って選ぶ（確定結果を待つと短い言葉で遅くなるため）
+  function onInterim(text) {
+    showHeard(text, true);
+    const q = view.q;
+    clearTimeout(speech.pickTimer);
+    if ($("play").hidden || !q || q.type === "free") return;
+    const hit = matchChoices(q, text);
+    if (hit.length !== 1) return;
+    speech.pickTimer = setTimeout(() => {
+      if (view.q === q && !$("play").hidden) answer(q.opts[hit[0]].label);
+    }, INTERIM_PICK_MS);
+  }
+
   function onSpeech(alts) {
     if ($("play").hidden || !view.q) return;
     const q = view.q;
@@ -524,6 +549,7 @@
       return;
     }
     // 選択式：候補のどれかで1つに決まればそれを選ぶ
+    showHeard(`聞き取り：${text}`);
     let best = null;
     for (const alt of alts) {
       const hit = matchChoices(q, alt);
@@ -655,7 +681,7 @@
     const blob = new Blob(["﻿" + resultCsv()], { type: "text/csv;charset=utf-8" });
     const d = new Date();
     const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-    // 「汎用セット（配信者でない人向け）」のような末尾の括弧書きは、ファイル名では省く
+    // セット名の末尾に「（〜向け）」のような括弧書きがあれば、ファイル名では省く
     const name = sets[state.set].title.replace(/（[^（）]*）$/, "");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
