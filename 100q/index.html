@@ -94,6 +94,7 @@
   #qcard.enter { animation: q-in .2s ease-out; }
   @keyframes q-in { from { opacity: 0; transform: translateY(10px); } }
   .qtop { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  #chapter:empty { visibility: hidden; }
   #chapter { font-size: .8rem; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 0 10px; }
   #timerbox { text-align: right; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--muted); }
   #timerbox small { display: block; font-size: .75rem; }
@@ -183,7 +184,7 @@
         <ul class="notes">
           <li>質問は1問ずつ出ます。目安時間は1問<span id="limit">5</span>秒です。過ぎても答えられますが、スキップもできるようになります。</li>
           <li>自由に答える質問は、話し終えたら「はい、次」と言うか Enter で次へ進みます。聞き取った文字はキーボードで直せます。</li>
-          <li>入力中の回答は、「リセット」ボタンか、音声で「リセット」と言うと消せます。キーボードで直し始めると、音声はテキストボックスに追記されなくなります（「音声入力を再開」か、次の質問で元に戻ります）。</li>
+          <li>入力中の回答は、「リセット」ボタンか、音声で「リセット」と言うと消せます。キーボードで直し始めると、音声はテキストボックスに追記されなくなります（音声で「音声入力再開」と言うか「音声入力を再開」ボタン、または次の質問で元に戻ります）。</li>
           <li>はい/いいえ・選択式の質問は、選択肢（または「1番」などの番号）を話すか、クリック・数字キーで選ぶとすぐ次へ進みます。</li>
           <li>前の質問には戻れません。ただし「〜は好き？」のような分岐の質問のすぐ次でだけ、1つ前に戻って答え直せます。</li>
           <li>途中で閉じても、このブラウザに保存されるので続きから再開できます。最初からやり直すときは、この画面から始め直してください。</li>

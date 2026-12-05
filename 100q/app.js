@@ -34,6 +34,13 @@
   const NEXT_CMD = /[\s、。，．,.!！]*(?:はい|ハイ)[\s、。，．,.!！っ]*(?:次|つぎ|ツギ)へ?[\s、。，．,.!！]*$/;
   // 入力のリセット（発話が「リセット」で終わるとき。norm した文字列に使う）
   const RESET_CMD = /りせっと$/;
+  // 音声の追記の再開（追記を止めているときに、発話が「音声入力再開」「再開」で終わるとき。norm した文字列に使う）
+  const RESUME_CMD = /(?:音声入力|おんせいにゅうりょく)?(?:再開|さいかい)$/;
+  // 番号だけを話したとき（「1」「一」「いち」「2番」「3つ目」など）。発話全体がこの形のときだけ使う。
+  // 「に」「し」「ご」「く」のような1音の読みは、ほかの言葉の聞き始めと紛れるので「番」などが付いたときだけ
+  const NUM_ONLY = /^第?(?:([1-9])|([一二三四五六七八九])|(いち|さん|よん|ろく|なな|しち|はち|きゅう)|(に|し|ご|く)(?=番|ばん|つめ|つ目|こめ|個目))(?:番目?|ばんめ?|つめ|つ目|こめ|個目)?(?:です|で)?$/;
+  const NUM_KANJI = "一二三四五六七八九";
+  const NUM_KANA = { いち: 1, に: 2, さん: 3, よん: 4, し: 4, ご: 5, ろく: 6, なな: 7, しち: 7, はち: 8, きゅう: 9, く: 9 };
 
   const $ = (id) => document.getElementById(id);
   const sets = {}; // id -> 解釈済みのセット
@@ -61,6 +68,11 @@
       let m;
       if (!stack.some((s) => s.kind === "q") && (m = line.match(/^# (.+)$/))) {
         title = m[1].replace(/^100の質問[：:]\s*/, "");
+        return;
+      }
+      if (line === "---") {
+        chapter = "";
+        stack.length = 1;
         return;
       }
       if ((m = line.match(/^## (.+)$/))) {
@@ -530,8 +542,9 @@
     if (q.type === "free") {
       const ta = $("ans");
       if (view.paused) {
-        // 追記を止めている間も「はい、次」だけは受け付ける
-        if (NEXT_CMD.test(text)) confirmFree();
+        // 追記を止めている間も「はい、次」と「音声入力再開」は受け付ける
+        if (RESUME_CMD.test(norm(text))) { setPaused(false); showHeard("音声入力を再開しました"); }
+        else if (NEXT_CMD.test(text)) confirmFree();
         else showHeard(`（キーボード入力中のため追記していません）${text}`);
         return;
       }
@@ -588,10 +601,16 @@
     view.paused = on;
     $("resume-voice").hidden = !(on && speech.wanted);
     if (!on) showHeard("");
+    else if (speech.wanted) showHeard("キーボード入力中のため、音声の追記を止めています（「音声入力再開」で再開）");
   }
 
   function matchChoices(q, text) {
     const t = norm(text);
+    const num = t.match(NUM_ONLY);
+    if (num) {
+      const n = num[1] ? Number(num[1]) : num[2] ? NUM_KANJI.indexOf(num[2]) + 1 : NUM_KANA[num[3] || num[4]];
+      return n >= 1 && n <= q.opts.length ? [n - 1] : [];
+    }
     const found = [];
     q.opts.forEach((o, idx) => {
       for (const k of o.keys) {
@@ -734,7 +753,7 @@
     const voice = SR && speech.wanted;
     if (q.type === "free") {
       $("hint").textContent = voice
-        ? "話し終えたら「はい、次」か Enter で次へ。「リセット」で入力を消せます。キーボードで直し始めると、音声の追記は止まります（「はい、次」は使えます）"
+        ? "話し終えたら「はい、次」か Enter で次へ。「リセット」で入力を消せます。キーボードで直し始めると音声の追記は止まり、「音声入力再開」と言うかボタンで再開します（止まっている間も「はい、次」は使えます）"
         : "入力したら Enter で次へ（Shift+Enter で改行）";
     } else {
       $("hint").textContent = voice ? "選択肢（または「1番」などの番号）を話すか、クリック・数字キーで選んでください" : "クリックか数字キーで選んでください";
