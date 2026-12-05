@@ -591,7 +591,10 @@
     const set = view.set;
     const q = view.q;
     state.history.push({
-      id: q.id, q: q.q, a: skip ? "" : label, skip, ms: Math.round(curElapsed()), cur: state.cursor, atClose: state.atClose,
+      id: q.id, q: q.q, a: skip ? "" : label, skip,
+      ms: Math.round(curElapsed()), // 表示してからの時間（総経過時間に使う）
+      answerMs: view.countFrom === null ? 0 : Math.round(performance.now() - view.countFrom), // 回答時間（準備中を除く）
+      cur: state.cursor, atClose: state.atClose,
     });
     state.cameBack = false;
     state.draft = "";
@@ -791,7 +794,7 @@
       li.innerHTML = `<div class="rq"></div><div class="ra"><span></span> <small></small></div>`;
       li.firstChild.textContent = h.q;
       li.querySelector(".ra span").textContent = h.skip ? "スキップ" : h.a;
-      li.querySelector(".ra small").textContent = `${sec(h.ms)}秒`;
+      li.querySelector(".ra small").textContent = `${sec(h.answerMs ?? h.ms)}秒`;
       if (h.skip) li.lastChild.classList.add("skipped");
       ol.append(li);
     }
@@ -801,11 +804,11 @@
 
   const sec = (ms) => ((ms || 0) / 1000).toFixed(1);
 
-  // CSV（列：No, 質問, 回答, 回答時間〔秒〕）
+  // CSV（列：No, 質問, 回答, 回答時間〔秒。画面が変わったあとの準備中を除く〕）
   function resultCsv() {
     const cell = (v) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
     const rows = [["No", "質問", "回答", "回答時間"]];
-    state.history.forEach((h, i) => rows.push([String(i + 1), h.q, h.skip ? "スキップ" : h.a, sec(h.ms)]));
+    state.history.forEach((h, i) => rows.push([String(i + 1), h.q, h.skip ? "スキップ" : h.a, sec(h.answerMs ?? h.ms)]));
     return rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
   }
 
