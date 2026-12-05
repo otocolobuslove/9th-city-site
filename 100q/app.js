@@ -4,7 +4,7 @@
 (() => {
   // ===== 設定 =====
   const TIME_LIMIT_SEC = 5; // 1問ごとの目安時間（秒）
-  const STORAGE_KEY = "9th-city-site/100q/v2"; // 同じ github.io オリジンの他サイトと衝突しないようプレフィックスを付ける
+  const STORAGE_KEY = "9th-city-site/100q/v3"; // 同じ github.io オリジンの他サイトと衝突しないようプレフィックスを付ける
   // 表示順。先頭（誤りのないもの）がはじめから選ばれる
   const SET_FILES = [
     { id: "practice", file: "sets/practice.txt" },
@@ -18,11 +18,10 @@
     "右": ["みぎ"], "左": ["ひだり"], "両方": ["りょうほう", "両利き", "りょうきき"],
     "朝": ["あさ"], "昼": ["ひる", "お昼"], "夕方": ["ゆうがた"], "夜": ["よる"],
   };
-  // はい/いいえの質問は「Yes」「No」で答える（「はい、次」の「はい」と混ざらないように、「はい」「いいえ」では選ばない）。
-  // 質問データの分岐は「- はい →」「- いいえ →」のままでよい（Yes / No に読み替える）
-  // 短い言葉は聞き取りの表記ゆれが大きいので、出やすい表記も入れておく
-  const YES = ["イエス", "yes", "家す", "言えす", "いえす", "Yes!", "イェス"];
-  const NO = ["ノー", "no", "ノウ", "のう", "脳", "能", "農", "now", "know"];
+  // はい/いいえの質問の言い換え。「はい、次」をコマンドとして扱うのはフリー回答のときだけなので、
+  // はい/いいえの質問で「はい」と言っても確定コマンドとは混ざらない
+  const YES = ["うん", "ええ", "イエス", "yes"];
+  const NO = ["いえ", "いや", "ううん", "ノー", "no"];
   // 選択肢の番号を話して選ぶときの言い方（「1番」「いちばん」など）
   const NUM_WORDS = [
     ["1", "一", "いち"], ["2", "二", "に"], ["3", "三", "さん"], ["4", "四", "よん"], ["5", "五", "ご"],
@@ -30,7 +29,7 @@
   ];
   // 途中の認識結果で1つに決まったら、この時間（ミリ秒）だけ待って変わらなければ選ぶ
   const INTERIM_PICK_MS = 450;
-  const YN_LABEL = { "はい": "Yes", "いいえ": "No", "yes": "Yes", "no": "No" };
+  const YN_LABEL = { "yes": "はい", "no": "いいえ" };
   // フリー回答の確定コマンド（発話の末尾が「はい、次」で終わるとき）
   const NEXT_CMD = /[\s、。，．,.!！]*(?:はい|ハイ)[\s、。，．,.!！っ]*(?:次|つぎ|ツギ)へ?[\s、。，．,.!！]*$/;
   // 入力のリセット（発話が「リセット」で終わるとき。norm した文字列に使う）
@@ -81,7 +80,7 @@
           choices = parts;
           if (choices.length < 3) errors.push(`${qid}: 選択式の選択肢は3つ以上にしてください`);
         } else if (type === "yn") {
-          choices = ["Yes", "No"];
+          choices = ["はい", "いいえ"];
         }
         const q = { id: qid, type, q: body, chapter, close: tags.includes("締め"), opts: choices.map(parseChoice), branch: {} };
         q.opts.forEach((o, i) => {
@@ -198,7 +197,7 @@
   function loadSaved() {
     let s;
     try { s = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch { return null; }
-    if (!s || s.v !== 2) return null;
+    if (!s || s.v !== 3) return null;
     const set = sets[s.set];
     if (!set || set.errors.length) return null;
     try {
@@ -365,7 +364,7 @@
     if (state && !state.done && !confirm("途中の回答は消えます。最初から始めますか？")) return;
     const set = sets[id];
     state = {
-      v: 2, set: id, history: [], cursor: normalize(set, [["", 0]]), atClose: false, cameBack: false, done: false,
+      v: 3, set: id, history: [], cursor: normalize(set, [["", 0]]), atClose: false, cameBack: false, done: false,
       draft: "", extraMs: 0, curMs: 0,
     };
     settle(set);
@@ -738,7 +737,7 @@
         ? "話し終えたら「はい、次」か Enter で次へ。「リセット」で入力を消せます。キーボードで直し始めると、音声の追記は止まります（「はい、次」は使えます）"
         : "入力したら Enter で次へ（Shift+Enter で改行）";
     } else {
-      $("hint").textContent = voice ? "選択肢を話すか（はい/いいえの質問は「イエス」「ノー」）、クリック・数字キーで選んでください" : "クリックか数字キーで選んでください";
+      $("hint").textContent = voice ? "選択肢（または「1番」などの番号）を話すか、クリック・数字キーで選んでください" : "クリックか数字キーで選んでください";
     }
   }
 
