@@ -52,8 +52,11 @@
   const NEXT_CMD = /[\s、。，．,.!！]*(?:はい|ハイ)[\s、。，．,.!！っ]*(?:次|つぎ|ツギ)へ?[\s、。，．,.!！]*$/;
   // 入力のリセット（発話が「リセット」で終わるとき。norm した文字列に使う）
   const RESET_CMD = /りせっと$/;
-  // 音声の追記の再開（追記を止めているときに、発話が「音声入力再開」「再開」で終わるとき。norm した文字列に使う）
-  const RESUME_CMD = /(?:音声入力|おんせいにゅうりょく)?(?:再開|さいかい)$/;
+  // 音声の追記の再開（追記を止めているときに、発話が「音声再開」「再開」で終わるとき。norm した文字列に使う）
+  const RESUME_CMD = /(?:音声|おんせい)?(?:入力|にゅうりょく)?(?:再開|さいかい)$/;
+  // 「戻る」「スキップ」（発話全体がこの言葉のときだけ。回答の文中の「戻る」などを拾わないように。norm した文字列に使う）
+  const BACK_CMD = /^(?:前に|まえに)?(?:戻る|もどる|戻って|もどって)$/;
+  const SKIP_CMD = /^すきっぷ(?:する|して)?$/;
   // 番号だけを話したとき（「1」「一」「いち」「2番」「3つ目」など）。発話全体がこの形のときだけ使う。
   // 「に」「し」「ご」「く」のような1音の読みは、ほかの言葉の聞き始めと紛れるので「番」などが付いたときだけ
   const NUM_ONLY = /^第?(?:([1-9])|([一二三四五六七八九])|(いち|さん|よん|ろく|なな|しち|はち|きゅう)|(に|し|ご|く)(?=番|ばん|つめ|つ目|こめ|個目))(?:番目?|ばんめ?|つめ|つ目|こめ|個目)?(?:です|で)?$/;
@@ -643,7 +646,7 @@
 
   // ===== 音声の結果 =====
   // 聞き取りの記録。質問が変わっても残し、新しいものを上に数件だけ出す
-  const VOICE_LOG_MAX = 6;
+  const VOICE_LOG_MAX = 1; // 直前の1件だけ
   function vlog(text, kind = "") {
     const ol = $("vl");
     const li = document.createElement("li");
@@ -679,10 +682,21 @@
     const q = view.q;
     const text = alts[0];
     if (RESET_CMD.test(norm(text))) { vlog(`「${text}」→ リセット`, "ok"); resetInput(); return; }
+    // 「戻る」「スキップ」：ボタンが出ているとき（戻れる・スキップできるとき）だけ実行する
+    if (BACK_CMD.test(norm(text))) {
+      if (!$("back").hidden) { vlog(`「${text}」→ 前の質問に戻る`, "ok"); goBack(); }
+      else { vlog(`「${text}」→ 今は戻れません（戻れるのは分岐の質問のすぐ次だけ）`, "ng"); $("say").textContent = "この質問からは戻れません"; }
+      return;
+    }
+    if (SKIP_CMD.test(norm(text))) {
+      if (!$("skip").hidden) { vlog(`「${text}」→ スキップ`, "ok"); answer("", true); }
+      else { vlog(`「${text}」→ まだスキップできません（目安時間を過ぎたらできます）`, "ng"); $("say").textContent = "目安時間を過ぎるとスキップできます"; }
+      return;
+    }
     if (q.type === "free") {
       const ta = $("ans");
       if (view.paused) {
-        // 追記を止めている間も「はい、次」と「音声入力再開」は受け付ける
+        // 追記を止めている間も「はい、次」と「音声再開」は受け付ける
         if (RESUME_CMD.test(norm(text))) { vlog(`「${text}」→ 音声入力を再開`, "ok"); setPaused(false); showHeard("音声入力を再開しました"); }
         else if (NEXT_CMD.test(text)) { vlog(`「${text}」→ 次へ`, "ok"); confirmFree(); }
         else { vlog(`「${text}」→ キーボード入力中のため追記せず`, "ng"); showHeard(`（キーボード入力中のため追記していません）${text}`); }
@@ -756,7 +770,7 @@
     view.paused = on;
     $("resume-voice").hidden = !(on && speech.wanted);
     if (!on) showHeard("");
-    else if (speech.wanted) showHeard("キーボード入力中のため、音声の追記を止めています（「音声入力再開」で再開）");
+    else if (speech.wanted) showHeard("キーボード入力中のため、音声の追記を止めています（「音声再開」で再開）");
   }
 
   function matchChoices(q, text) {
@@ -922,8 +936,8 @@
     const voice = SR && speech.wanted;
     if (q.type === "free") {
       $("hint").textContent = voice
-        ? "話し終えたら「はい、次」か Enter で次へ。「リセット」で入力を消せます。キーボードで直し始めると音声の追記は止まり、「音声入力再開」と言うかボタンで再開します（止まっている間も「はい、次」は使えます）"
-        : "入力したら Enter で次へ（Shift+Enter で改行）";
+        ? "話し終えたら「はい、次」・Enter・「次へ」ボタンで次へ。「リセット」で入力を消せます。キーボードで直し始めると音声の追記は止まり、「音声再開」と言うかボタンで再開します（止まっている間も「はい、次」は使えます）"
+        : "入力したら Enter か「次へ」ボタンで次へ（Shift+Enter で改行）";
     } else {
       $("hint").textContent = voice ? "選択肢（または「1番」などの番号）を話すか、クリック・数字キーで選んでください。1語だけだと聞き取りにくいときは「朝です」「1番」のように言うと拾いやすくなります" : "クリックか数字キーで選んでください";
     }

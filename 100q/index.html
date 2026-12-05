@@ -86,6 +86,7 @@
   .ra small { color: var(--muted); font-weight: normal; font-size: .8rem; margin-left: .5em; }
   .result-total { margin: 0 0 8px; color: var(--muted); }
   .result-total b { color: var(--text); }
+  .result-note { margin: 0 0 8px; font-size: .9rem; color: var(--muted); }
   #mic { background: transparent; color: var(--muted); border-color: var(--line); }
   #mic.on { color: var(--accent); border-color: var(--accent); }
   #mic.live { background: var(--soft); }
@@ -200,13 +201,13 @@
       <section class="card">
         <h2>遊び方</h2>
         <ul class="notes">
-          <li>質問は1問ずつ出ます。目安時間は1問<span id="limit">5</span>秒です。過ぎても答えられますが、スキップもできるようになります。</li>
-          <li>自由に答える質問は、話し終えたら「はい、次」と言うか Enter で次へ進みます。聞き取った文字はキーボードで直せます。</li>
-          <li>入力中の回答は、「リセット」ボタンか、音声で「リセット」と言うと消せます。キーボードで直し始めると、音声はテキストボックスに追記されなくなります（音声で「音声入力再開」と言うか「音声入力を再開」ボタン、または次の質問で元に戻ります）。</li>
+          <li>質問は1問ずつ出ます。目安時間は1問<span id="limit">5</span>秒です。過ぎても答えられますが、スキップ（ボタンか、音声で「スキップ」）もできるようになります。</li>
+          <li>自由に答える質問は、話し終えたら「はい、次」と言うか、Enter か「次へ」ボタンで次へ進みます。聞き取った文字はキーボードで直せます。</li>
+          <li>入力中の回答は、「リセット」ボタンか、音声で「リセット」と言うと消せます。キーボードで直し始めると、音声はテキストボックスに追記されなくなります（音声で「音声再開」と言うか「音声入力を再開」ボタン、または次の質問で元に戻ります）。</li>
           <li>はい/いいえ・選択式の質問は、選択肢（または「1番」などの番号）を話すか、クリック・数字キーで選ぶとすぐ次へ進みます。</li>
-          <li>前の質問には戻れません。ただし「〜は好き？」のような分岐の質問のすぐ次でだけ、1つ前に戻って答え直せます。</li>
+          <li>前の質問には戻れません。ただし「〜は好き？」のような分岐の質問のすぐ次でだけ、1つ前に戻って答え直せます（ボタンか、音声で「戻る」）。</li>
+          <li>画面が切り替わった直後や、しばらく無音が続いたあとは、一拍（1秒ほど）音声の準備をします。質問の左上が「● 話してOK」になってから話してください。画面が切り替わった直後の準備中は、目安時間のカウントダウンも止まります。</li>
           <li>途中で閉じても、このブラウザに保存されるので続きから再開できます。最初からやり直すときは、この画面から始め直してください。</li>
-          <li>最後に、質問・回答・回答時間の一覧を CSV でコピーしたりダウンロードしたりできます。</li>
           <li>回答はこのブラウザの中にだけ保存され、外部には送りません。ただし音声で答える場合、音声はブラウザの提供元（Google や Microsoft）のサーバーに送られて文字に変換されます。</li>
         </ul>
       </section>
@@ -253,7 +254,7 @@
     <p class="hint" id="hint"></p>
     <p id="last"></p>
     <div id="voicelog" hidden>
-      <p class="vl-title">聞き取りの記録（新しい順）</p>
+      <p class="vl-title">直前の聞き取り</p>
       <ol id="vl"></ol>
     </div>
   </section>
@@ -264,6 +265,7 @@
     <section class="card">
       <h2 id="result-title"></h2>
       <p class="result-total">総経過時間 <b id="result-total"></b></p>
+      <p class="result-note">下のボタンで、質問・回答・回答時間の一覧を CSV でコピーしたりダウンロードしたりできます。</p>
       <ol id="rlist"></ol>
     </section>
     <div class="result-actions">
