@@ -36,6 +36,8 @@
   const RESTART_GAP_MS = 300;
   // 音声の取り込みが始まってから「話してOK」を出すまでの時間（ミリ秒）。それまでは「準備中」
   const READY_DELAY_MS = 700;
+  // 画面が変わったあとの「準備中」の間は目安時間のカウントダウンを止める。ただし、この時間を過ぎたら始める
+  const PREP_MAX_MS = 6000;
   const YN_LABEL = { "yes": "はい", "no": "いいえ" };
   // フリー回答の確定コマンド（発話の末尾が「はい、次」で終わるとき）
   const NEXT_CMD = /[\s、。，．,.!！]*(?:はい|ハイ)[\s、。，．,.!！っ]*(?:次|つぎ|ツギ)へ?[\s、。，．,.!！]*$/;
@@ -392,7 +394,10 @@
 
   // ===== 画面 =====
   // paused: フリー回答でキーボード入力を始めたら、音声をテキストボックスに追記するのを止める
-  const view = { set: null, q: null, shownAt: 0, timer: 0, over: false, cand: [], paused: false, composing: false };
+  // shownAt: 質問を表示した時刻（回答時間・総経過時間用）。countFrom: 目安時間のカウントダウンを始めた時刻
+  const view = {
+    set: null, q: null, shownAt: 0, renderedAt: 0, countFrom: null, timer: 0, over: false, cand: [], paused: false, composing: false,
+  };
 
   const fmtTime = (ms) => {
     const s = Math.floor(ms / 1000);
@@ -538,6 +543,8 @@
     view.over = false;
     $("skip").hidden = true;
     view.shownAt = performance.now() - (state.curMs || 0);
+    view.renderedAt = performance.now();
+    view.countFrom = null;
     state.curMs = 0;
     clearInterval(view.timer);
     view.timer = setInterval(tick, 100);
@@ -549,9 +556,22 @@
   }
 
   function tick() {
-    const elapsed = curElapsed() / 1000;
-    const remain = TIME_LIMIT_SEC - elapsed;
+    const now = performance.now();
     $("total").textContent = fmtTime(totalMs(true));
+    updateMic(); // 聞き取りの状態の表示もカウントダウンと同じタイミングで切り替える
+    // 目安時間のカウントダウンは、音声で答えるときは画面が変わったあとの「準備中」が終わってから始める。
+    // （この質問のために作り直した認識が「話してOK」になったら。いつまでも準備が終わらなければ PREP_MAX_MS で始める）
+    if (view.countFrom === null) {
+      const ready = speech.running && speech.readyAt > view.renderedAt && now >= speech.readyAt;
+      if (!speech.wanted || ready || now - view.renderedAt > PREP_MAX_MS) view.countFrom = now;
+    }
+    if (view.countFrom === null) {
+      $("timer-label").textContent = "準備中";
+      $("timer").textContent = `${TIME_LIMIT_SEC}秒`;
+      $("timerbox").classList.remove("over");
+      return;
+    }
+    const remain = TIME_LIMIT_SEC - (now - view.countFrom) / 1000;
     if (remain > 0) {
       $("timer-label").textContent = "目安 あと";
       $("timer").textContent = `${Math.ceil(remain)}秒`;
