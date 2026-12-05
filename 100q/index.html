@@ -94,7 +94,16 @@
   #qcard.enter { animation: q-in .2s ease-out; }
   @keyframes q-in { from { opacity: 0; transform: translateY(10px); } }
   .qtop { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  #chapter:empty { visibility: hidden; }
+  #chapter:empty { display: none; }
+  .qtop-left { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+  /* 聞き取りの状態。話し始めるタイミングが分かるように */
+  #listen {
+    font-size: .85rem; font-weight: bold; border-radius: 99px; padding: 1px 12px; border: 1px solid;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  #listen[data-state="ready"] { color: var(--accent); border-color: var(--accent); background: var(--soft); }
+  #listen[data-state="hearing"] { color: var(--accent-ink); border-color: var(--accent); background: var(--accent); }
+  #listen[data-state="wait"] { color: var(--muted); border-color: var(--line); background: transparent; }
   #chapter { font-size: .8rem; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 0 10px; }
   #timerbox { text-align: right; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--muted); }
   #timerbox small { display: block; font-size: .75rem; }
@@ -208,7 +217,10 @@
 
     <section class="card" id="qcard" aria-live="polite">
       <div class="qtop">
-        <span id="chapter"></span>
+        <div class="qtop-left">
+          <span id="chapter"></span>
+          <span id="listen" hidden aria-live="off"></span>
+        </div>
         <div id="timerbox"><small id="timer-label">目安 あと</small><span id="timer">5秒</span></div>
       </div>
       <p id="qtext"></p>

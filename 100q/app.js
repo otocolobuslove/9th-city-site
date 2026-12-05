@@ -31,7 +31,7 @@
   const INTERIM_PICK_MS = 450;
   // 音声認識は無音が続くとブラウザ側で区切られ、その切り替わりの最中に話すと聞き落とす。
   // そこで、この時間（ミリ秒）音がなければこちらから認識をやり直し、次に話すときに備えておく
-  const SILENCE_REFRESH_MS = 4000;
+  const SILENCE_REFRESH_MS = 2500;
   const YN_LABEL = { "yes": "はい", "no": "いいえ" };
   // フリー回答の確定コマンド（発話の末尾が「はい、次」で終わるとき）
   const NEXT_CMD = /[\s、。，．,.!！]*(?:はい|ハイ)[\s、。，．,.!！っ]*(?:次|つぎ|ツギ)へ?[\s、。，．,.!！]*$/;
@@ -295,11 +295,12 @@
         this.running = false;
         this.starting = false;
         this.downSince = performance.now();
+        updateMic();
         // 無音などで止まったら、すぐに再開する（キーボードで入力している間にもよく止まる）
         if (this.wanted) this.ensure();
       };
-      r.onsoundstart = () => { this.hearing = true; this.lastSound = performance.now(); };
-      r.onsoundend = () => { this.hearing = false; this.lastSound = performance.now(); };
+      r.onsoundstart = () => { this.hearing = true; this.lastSound = performance.now(); updateMic(); };
+      r.onsoundend = () => { this.hearing = false; this.lastSound = performance.now(); updateMic(); };
       r.onerror = (e) => {
         if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") {
           this.wanted = false;
@@ -693,6 +694,14 @@
     // 無音でのやり直しは一瞬なので、しばらく止まったままのときだけ「接続中」と出す
     const down = speech.wanted && !speech.running && performance.now() - speech.downSince > 1500;
     b.textContent = speech.wanted ? (down ? "🎤 接続中…" : "🎤 音声オン") : "🎤 音声オフ";
+    // 聞き取りの状態：話し始めてよいか（ready）、音を拾っている（hearing）、切り替え中（wait）
+    const listen = $("listen");
+    listen.hidden = !speech.wanted;
+    const st = !speech.running ? "wait" : speech.hearing ? "hearing" : "ready";
+    if (listen.dataset.state !== st) {
+      listen.dataset.state = st;
+      listen.textContent = { ready: "● 話してOK", hearing: "● 聞き取り中", wait: "○ 準備中…" }[st];
+    }
     $("mic-error").textContent = speech.error;
     $("mic-error").hidden = !speech.error;
   }
