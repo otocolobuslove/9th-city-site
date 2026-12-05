@@ -355,6 +355,8 @@
       r.onsoundstart = () => { if (mine()) this.lastSoundStart = performance.now(); };
       r.onerror = (e) => {
         if (!mine()) return;
+        const msg = { "no-speech": "音声が検出されませんでした", network: "通信エラー", "audio-capture": "マイクを使えません", "not-allowed": "マイクが許可されていません" }[e.error];
+        if (e.error !== "aborted") vlog(`認識エラー：${msg || e.error}`, "ng");
         if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") {
           this.error = "マイクが使えません。ブラウザのマイクの許可を確認してください。キーボードとクリックで続けられます。";
           this.stop();
@@ -372,7 +374,7 @@
             this.base = i + 1;
             // 中身が空の確定結果（再開時や雑音で届くことがある）は無視する
             const alts = [...res].map((a) => a.transcript).filter((t) => t.trim());
-            if (!alts.length) continue;
+            if (!alts.length) { vlog("（中身が空の結果。無視）", "ng"); continue; }
             clearTimeout(this.pickTimer);
             onSpeech(alts);
           } else {
@@ -640,6 +642,19 @@
   }
 
   // ===== 音声の結果 =====
+  // 聞き取りの記録（調整用）。質問が変わっても残し、新しいものを上に数件だけ出す
+  const VOICE_LOG_MAX = 6;
+  function vlog(text, kind = "") {
+    const ol = $("vl");
+    const li = document.createElement("li");
+    if (kind) li.className = kind;
+    const n = state ? state.history.length + 1 : "";
+    li.textContent = `${n ? `[${n}問目] ` : ""}${text}`;
+    ol.prepend(li);
+    while (ol.children.length > VOICE_LOG_MAX) ol.lastChild.remove();
+  }
+  const altsText = (alts) => alts.map((a) => `「${a}」`).join(" / ");
+
   function showHeard(text, interim) {
     $("heard").textContent = text ? (interim ? `認識中：${text}` : text) : "";
   }
@@ -653,7 +668,9 @@
     const hit = matchChoices(q, text);
     if (hit.length !== 1) return;
     speech.pickTimer = setTimeout(() => {
-      if (view.q === q && !$("play").hidden) answer(q.opts[hit[0]].label);
+      if (view.q !== q || $("play").hidden) return;
+      vlog(`「${text}」（途中）→ ${q.opts[hit[0]].label} を選択`, "ok");
+      answer(q.opts[hit[0]].label);
     }, INTERIM_PICK_MS);
   }
 
@@ -661,22 +678,24 @@
     if ($("play").hidden || !view.q) return;
     const q = view.q;
     const text = alts[0];
-    if (RESET_CMD.test(norm(text))) { resetInput(); return; }
+    if (RESET_CMD.test(norm(text))) { vlog(`「${text}」→ リセット`, "ok"); resetInput(); return; }
     if (q.type === "free") {
       const ta = $("ans");
       if (view.paused) {
         // 追記を止めている間も「はい、次」と「音声入力再開」は受け付ける
-        if (RESUME_CMD.test(norm(text))) { setPaused(false); showHeard("音声入力を再開しました"); }
-        else if (NEXT_CMD.test(text)) confirmFree();
-        else showHeard(`（キーボード入力中のため追記していません）${text}`);
+        if (RESUME_CMD.test(norm(text))) { vlog(`「${text}」→ 音声入力を再開`, "ok"); setPaused(false); showHeard("音声入力を再開しました"); }
+        else if (NEXT_CMD.test(text)) { vlog(`「${text}」→ 次へ`, "ok"); confirmFree(); }
+        else { vlog(`「${text}」→ キーボード入力中のため追記せず`, "ng"); showHeard(`（キーボード入力中のため追記していません）${text}`); }
         return;
       }
       if (view.composing) {
         // 日本語入力の変換中に書き込むと、変換中の文字が消えてしまうので書き込まない
         setPaused(true);
+        vlog(`「${text}」→ 変換中のため追記せず`, "ng");
         showHeard(`（キーボード入力中のため追記していません）${text}`);
         return;
       }
+      vlog(`「${text}」→ 回答に追記${NEXT_CMD.test(ta.value + text.trim()) ? "して次へ" : ""}`, "ok");
       // 末尾に追記する（カーソルが途中にあれば、その位置はそのまま）
       const atEnd = ta.selectionStart === ta.value.length;
       ta.setRangeText(text.trim(), ta.value.length, ta.value.length, atEnd ? "end" : "preserve");
@@ -696,9 +715,14 @@
     let best = null;
     for (const alt of alts) {
       const hit = matchChoices(q, alt);
-      if (hit.length === 1) { answer(q.opts[hit[0]].label); return; }
+      if (hit.length === 1) {
+        vlog(`${altsText(alts)} → ${q.opts[hit[0]].label} を選択${alt !== text ? `（「${alt}」で一致）` : ""}`, "ok");
+        answer(q.opts[hit[0]].label);
+        return;
+      }
       if (hit.length > 1 && !best) best = hit;
     }
+    vlog(`${altsText(alts)} → ${best ? `候補：${best.map((i) => q.opts[i].label).join(" / ")}` : "一致なし"}`, "ng");
     if (best) {
       view.cand = best;
       const buttons = [...$("choices").children];
@@ -779,6 +803,7 @@
       listen.dataset.state = st;
       listen.textContent = { ready: "● 話してOK", hearing: "● 聞き取り中", wait: "○ 準備中…" }[st];
     }
+    $("voicelog").hidden = !(speech.wanted && $("show-log").checked);
     $("mic-error").textContent = speech.error;
     $("mic-error").hidden = !speech.error;
   }
@@ -906,6 +931,9 @@
 
   async function init() {
     $("limit").textContent = TIME_LIMIT_SEC;
+    const LOG_KEY = "9th-city-site/100q/show-log";
+    $("show-log").checked = localStorage.getItem(LOG_KEY) !== "0";
+    $("show-log").addEventListener("change", () => { localStorage.setItem(LOG_KEY, $("show-log").checked ? "1" : "0"); updateMic(); });
     bind();
     updateMic();
     askMicPermission();

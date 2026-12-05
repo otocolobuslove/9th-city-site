@@ -144,6 +144,15 @@
   .hint { font-size: .9rem; color: var(--muted); margin: 0; }
   #last { font-size: .85rem; color: var(--muted); margin: 4px 0 0; min-height: 1.5em; }
 
+  /* 聞き取りの記録 */
+  #voicelog { margin: 12px 0 0; border: 1px dashed var(--line); border-radius: 8px; padding: 6px 12px; font-size: .85rem; }
+  .vl-title { margin: 0 0 2px; color: var(--muted); font-size: .8rem; }
+  #vl { list-style: none; margin: 0; padding: 0; }
+  #vl li { padding: 1px 0; overflow-wrap: anywhere; }
+  #vl li.ok { color: var(--accent); }
+  #vl li.ng { color: var(--warn); }
+  #vl li:first-child { font-weight: bold; }
+
   /* 結果画面 */
   #rlist { margin: 0; padding-left: 2.6em; }
   #rlist li { padding: 6px 0; border-bottom: 1px dashed var(--line); }
@@ -183,6 +192,7 @@
         <h2>質問セットを選ぶ</h2>
         <div id="setlist"></div>
         <label class="mic-opt"><input type="checkbox" id="use-mic" checked> 音声で答える（マイクを使う）</label>
+        <label class="mic-opt"><input type="checkbox" id="show-log" checked> 聞き取りの記録を表示する（音声の調整用）</label>
         <p class="warn" id="mic-denied" hidden>マイクが許可されていないため、キーボードとクリックで答えます。音声で答えるには、アドレスバーの左のアイコンからマイクを許可して、ページを読み込み直してください。</p>
         <p class="warn" id="no-sr" hidden>このブラウザは音声認識に対応していないため、キーボードとクリックで答えます（音声で答えるには PC 版の Chrome か Edge を使ってください）。</p>
         <p class="center" style="margin:0"><button type="button" id="start-btn">最初から始める</button></p>
@@ -243,6 +253,10 @@
     </div>
     <p class="hint" id="hint"></p>
     <p id="last"></p>
+    <div id="voicelog" hidden>
+      <p class="vl-title">聞き取りの記録（新しい順）</p>
+      <ol id="vl"></ol>
+    </div>
   </section>
 
   <!-- 結果画面 -->
