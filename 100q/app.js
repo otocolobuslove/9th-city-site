@@ -29,6 +29,9 @@
   ];
   // 途中の認識結果で1つに決まったら、この時間（ミリ秒）だけ待って変わらなければ選ぶ
   const INTERIM_PICK_MS = 450;
+  // 音声認識は無音が続くとブラウザ側で区切られ、その切り替わりの最中に話すと聞き落とす。
+  // そこで、この時間（ミリ秒）音がなければこちらから認識をやり直し、次に話すときに備えておく
+  const SILENCE_REFRESH_MS = 4000;
   const YN_LABEL = { "yes": "はい", "no": "いいえ" };
   // フリー回答の確定コマンド（発話の末尾が「はい、次」で終わるとき）
   const NEXT_CMD = /[\s、。，．,.!！]*(?:はい|ハイ)[\s、。，．,.!！っ]*(?:次|つぎ|ツギ)へ?[\s、。，．,.!！]*$/;
@@ -230,15 +233,15 @@
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const speech = {
     rec: null, wanted: false, running: false, starting: false, base: 0, seen: 0, error: "", pickTimer: 0, watchdog: 0,
+    hearing: false, hasInterim: false, lastSound: 0, downSince: 0,
     start() {
       if (!SR) return;
       this.wanted = true;
       this.error = "";
       if (!this.rec) this.setup();
       this.ensure();
-      // 無音で止まったあとの再開に失敗しても、ここで拾い直す
       clearInterval(this.watchdog);
-      this.watchdog = setInterval(() => this.ensure(), 2000);
+      this.watchdog = setInterval(() => this.check(), 500);
       updateMic();
     },
     // 止まっていたら開始する。開始に失敗したら（前の認識がまだ終わりきっていないなど）少し待って再試行する
@@ -249,8 +252,20 @@
         this.rec.start();
       } catch {
         this.starting = false;
-        setTimeout(() => this.ensure(), 500);
+        setTimeout(() => this.ensure(), 150);
       }
+    },
+    // 定期的に呼ぶ：止まっていたら再開し、無音が続いていたら認識をやり直す
+    check() {
+      this.ensure();
+      // 聞き取りの途中（音がしている・途中結果がある）ならやり直さない。ただし、その状態のまま長く動きがなければやり直す
+      const quiet = performance.now() - this.lastSound;
+      const busy = this.hearing || this.hasInterim;
+      if (this.running && (busy ? quiet > SILENCE_REFRESH_MS * 3 : quiet > SILENCE_REFRESH_MS)) {
+        this.lastSound = performance.now();
+        this.rec.abort(); // onend ですぐに開始し直す
+      }
+      updateMic();
     },
     stop() {
       this.wanted = false;
@@ -266,14 +281,25 @@
       r.continuous = true;
       r.interimResults = true;
       r.maxAlternatives = 3;
-      r.onstart = () => { this.running = true; this.starting = false; this.base = 0; this.seen = 0; updateMic(); };
+      r.onstart = () => {
+        this.running = true;
+        this.starting = false;
+        this.base = 0;
+        this.seen = 0;
+        this.hearing = false;
+        this.hasInterim = false;
+        this.lastSound = performance.now();
+        updateMic();
+      };
       r.onend = () => {
         this.running = false;
         this.starting = false;
-        updateMic();
-        // 無音などで止まったら自動で再開する（キーボードで入力している間にもよく止まる）
-        if (this.wanted) setTimeout(() => this.ensure(), 250);
+        this.downSince = performance.now();
+        // 無音などで止まったら、すぐに再開する（キーボードで入力している間にもよく止まる）
+        if (this.wanted) this.ensure();
       };
+      r.onsoundstart = () => { this.hearing = true; this.lastSound = performance.now(); };
+      r.onsoundend = () => { this.hearing = false; this.lastSound = performance.now(); };
       r.onerror = (e) => {
         if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") {
           this.wanted = false;
@@ -283,6 +309,7 @@
       };
       r.onresult = (e) => {
         this.seen = e.results.length;
+        this.lastSound = performance.now();
         let interim = "";
         for (let i = e.resultIndex; i < e.results.length; i++) {
           if (i < this.base) continue;
@@ -298,7 +325,8 @@
             interim += res[0].transcript;
           }
         }
-        if (interim.trim()) onInterim(interim);
+        this.hasInterim = !!interim.trim();
+        if (this.hasInterim) onInterim(interim);
       };
       this.rec = r;
     },
@@ -662,7 +690,9 @@
     b.hidden = !SR;
     b.classList.toggle("on", speech.wanted);
     b.classList.toggle("live", speech.running);
-    b.textContent = speech.wanted ? (speech.running ? "🎤 音声オン" : "🎤 接続中…") : "🎤 音声オフ";
+    // 無音でのやり直しは一瞬なので、しばらく止まったままのときだけ「接続中」と出す
+    const down = speech.wanted && !speech.running && performance.now() - speech.downSince > 1500;
+    b.textContent = speech.wanted ? (down ? "🎤 接続中…" : "🎤 音声オン") : "🎤 音声オフ";
     $("mic-error").textContent = speech.error;
     $("mic-error").hidden = !speech.error;
   }
