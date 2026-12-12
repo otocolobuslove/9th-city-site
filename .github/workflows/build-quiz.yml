@@ -1,6 +1,8 @@
-# 旭川クイズの quiz/data.js を元データ（quiz-src/）から作り直し、差分があれば commit する。
-# - main への push（GitHub 上での直接編集を含む）: 再生成して main に commit
-# - 同じリポジトリ内のブランチからの PR: 再生成して PR のブランチに commit
+# 旭川クイズの quiz/data.js を元データ（quiz-src/）から作り直し、元データと一致しているか確かめる。
+# - 同じリポジトリ内のブランチからの PR: 差分があれば PR のブランチに commit
+# - 手動実行（main 以外のブランチ）: 差分があればそのブランチに commit
+# - main への push（PR のマージ）・main での手動実行: main は Rulesets で保護されていて
+#   bot も直接 commit できないので、data.js が元データと一致しなければ失敗させる
 # - フォークからの PR: push できないため、data.js が元データと一致しなければ失敗させる
 # GITHUB_TOKEN による push は新たなワークフローを起動しないので、ループはしない。
 name: Build quiz data
@@ -54,14 +56,20 @@ jobs:
             git diff --stat -- quiz/data.js
           fi
 
-      - name: Fail on fork PR with stale data
-        if: steps.diff.outputs.changed == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+      - name: Decide whether the regenerated data can be committed
+        id: mode
+        env:
+          CAN_COMMIT: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref_name != github.event.repository.default_branch) }}
+        run: echo "commit=$CAN_COMMIT" >> "$GITHUB_OUTPUT"
+
+      - name: Fail on stale data that cannot be committed
+        if: steps.diff.outputs.changed == 'true' && steps.mode.outputs.commit != 'true'
         run: |
-          echo "::error::quiz/data.js が quiz-src/ と一致しません。node quiz-src/build.mjs を実行して commit してください。"
+          echo "::error::quiz/data.js が quiz-src/ と一致しません。ブランチで node quiz-src/build.mjs を実行して commit し、PR を出してください（main には直接 commit できません）。"
           exit 1
 
       - name: Commit regenerated data
-        if: steps.diff.outputs.changed == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        if: steps.diff.outputs.changed == 'true' && steps.mode.outputs.commit == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
