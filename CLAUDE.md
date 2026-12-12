@@ -17,7 +17,16 @@
 | `.github/workflows/build-quiz.yml` | クイズのデータを自動で再生成する CI |
 
 `main` ブランチの内容がそのまま GitHub Pages で公開される。
-`main` には GitHub 上での直接編集や CI の自動コミットも入るので、作業前と push 前に `git pull` すること。
+
+### `main` は直接 push できない（Rulesets で保護）
+
+`main` は GitHub の Rulesets（`protect-main`）で保護していて、**直接 push できない**（force push・削除も不可）。変更は必ず次の流れで入れる。
+
+1. 作業前に `main` で `git pull` する（GitHub 上での直接編集や PR のマージが入るため）。
+2. 作業用のブランチを切って commit し、そのブランチを push する。
+3. `main` 向けの PR を作り、マージする（承認は不要。マージ方法は merge / squash / rebase のどれでもよい）。
+
+「push までお願い」と言われたときも、`main` へは push せず、ブランチを push して PR を出す。
 
 ## ページの日付
 
@@ -90,15 +99,15 @@
 
    - 必要なのは **Node.js 18 以上**のみ（暗号化には Node 標準の `node:crypto` の Web Crypto API を使う）。`npm install` するパッケージはない。
    - 同じ元データからは毎回同じ `data.js` ができる（IV を平文のハッシュから決めているため）。
-2. `quiz-src/` と `quiz/data.js` を一緒に commit して push する。
+2. `quiz-src/` と `quiz/data.js` を一緒に commit し、PR を出す。
 
-push し忘れても CI（`build-quiz.yml`）が補う。
+`data.js` を作り直し忘れても CI（`build-quiz.yml`）が補う。
 
-- `main` への push で `quiz-src/` か `quiz/data.js` が変わると、`data.js` を再生成し、差分があれば `github-actions[bot]` が `main` に commit する（GitHub 上で元データを直接編集した場合も同じ）。
-- 同じリポジトリ内のブランチからの PR では、PR のブランチに同じように commit する。
+- 同じリポジトリ内のブランチからの PR では、`quiz-src/` か `quiz/data.js` が変わると `data.js` を再生成し、差分があれば `github-actions[bot]` が PR のブランチに commit する（GitHub 上で元データを編集して PR を出した場合も同じ）。
+- `main` への push（PR のマージ）でも再生成するが、`main` は保護されていて bot も直接 commit できないので、差分が出ると push に失敗する。PR の段階で `data.js` を揃えておくこと。
 - フォークからの PR には push できないので、`data.js` が元データと一致しなければ CI を失敗させる。
 
-CI が commit すると、ローカルの `main` は 1 コミット遅れる。次の作業の前に `git pull` すること。
+CI が PR のブランチに commit すると、ローカルのブランチは 1 コミット遅れる。そのブランチで続けて作業する前に `git pull` すること。
 
 ### 動作確認
 
