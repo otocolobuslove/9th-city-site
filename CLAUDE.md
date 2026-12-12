@@ -104,7 +104,8 @@
 `data.js` を作り直し忘れても CI（`build-quiz.yml`）が補う。
 
 - 同じリポジトリ内のブランチからの PR では、`quiz-src/` か `quiz/data.js` が変わると `data.js` を再生成し、差分があれば `github-actions[bot]` が PR のブランチに commit する（GitHub 上で元データを編集して PR を出した場合も同じ）。
-- `main` への push（PR のマージ）でも再生成するが、`main` は保護されていて bot も直接 commit できないので、差分が出ると push に失敗する。PR の段階で `data.js` を揃えておくこと。
+- `main` への push（PR のマージ）では commit せず、`data.js` が元データと一致しなければ CI を失敗させる（`main` は保護されていて bot も直接 commit できないため）。PR の段階で `data.js` を揃えておくこと。
+- 手動実行（Actions の Run workflow）では、`main` 以外のブランチなら差分をそのブランチに commit し、`main` なら一致を確かめるだけ。
 - フォークからの PR には push できないので、`data.js` が元データと一致しなければ CI を失敗させる。
 
 CI が PR のブランチに commit すると、ローカルのブランチは 1 コミット遅れる。そのブランチで続けて作業する前に `git pull` すること。
