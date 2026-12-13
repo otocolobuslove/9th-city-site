@@ -1,0 +1,371 @@
+// 旭川市 振り返りすごろく
+// マスのデータは data/<年>.json に分けている。年を足すときは DATA_FILES に追加する。
+"use strict";
+(() => {
+  // ===== 設定 =====
+  // 読み込めるデータ。URL の ?year=2026 で選べる。指定がなければ最後のもの
+  const DATA_FILES = [
+    { year: "2026", file: "data/2026.json" },
+  ];
+  const ROLL_MS = 650; // サイコロが転がっている時間（ミリ秒）
+  const STEP_MS = 200; // コマが1マス進む間隔（ミリ秒）
+  const EFFECT_WAIT_MS = 900; // 止まったマスを見せてから、マスの指示で動き始めるまで（ミリ秒）
+  const PLAYER_NAMES = ["あなた", "CPU1", "CPU2", "CPU3"];
+  // 盤面の1行のマス数を決めるときの、1マスの最小の幅（px）
+  const MIN_CELL_PX = 128;
+
+  const $ = (id) => document.getElementById(id);
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? Math.min(ms, 60) : ms));
+
+  let data = null; // { year, title, squares }
+  let cells = []; // [スタート, ...マス, ゴール]
+  let goal = 0; // ゴールのマス番号
+  let st = null; // ゲームの状態
+
+  // ===== データの読み込み =====
+  function validate(d) {
+    const errs = [];
+    if (!d || typeof d !== "object") return ["JSON の中身がオブジェクトではありません"];
+    if (typeof d.title !== "string" || !d.title) errs.push("title がありません");
+    if (!Array.isArray(d.squares) || !d.squares.length) errs.push("squares（マスの配列）がありません");
+    else d.squares.forEach((s, i) => {
+      const at = `${i + 1}マス目`;
+      if (!Number.isInteger(s.month) || s.month < 1 || s.month > 12) errs.push(`${at}: month は 1〜12 の整数にしてください`);
+      if (typeof s.title !== "string" || !s.title) errs.push(`${at}: title がありません`);
+      if (typeof s.text !== "string" || !s.text) errs.push(`${at}: text がありません`);
+      if (!Array.isArray(s.refs) || !s.refs.length || s.refs.some((r) => !r || typeof r.t !== "string" || !/^https?:\/\//.test(r.u || "")))
+        errs.push(`${at}: refs（出典）は { t: 表示名, u: URL } の配列にしてください`);
+      if (i > 0 && s.month < d.squares[i - 1].month) errs.push(`${at}: 月の順に並べてください`);
+      if (s.effect != null) {
+        const e = s.effect;
+        const okMove = Number.isInteger(e.move) && e.move !== 0 && e.rest == null;
+        const okRest = e.rest === 1 && e.move == null;
+        if (!okMove && !okRest) errs.push(`${at}: effect は { move: 0以外の整数 } か { rest: 1 } にしてください`);
+        if (typeof e.note !== "string" || !e.note) errs.push(`${at}: effect.note（指示の説明）がありません`);
+      }
+    });
+    return errs;
+  }
+
+  async function load() {
+    const want = new URLSearchParams(location.search).get("year");
+    const entry = DATA_FILES.find((f) => f.year === want) || DATA_FILES[DATA_FILES.length - 1];
+    try {
+      const res = await fetch(entry.file, { cache: "no-cache" });
+      if (!res.ok) throw new Error(`${entry.file} を読み込めませんでした（${res.status}）`);
+      const d = await res.json();
+      const errs = validate(d);
+      if (errs.length) {
+        errs.forEach((e) => console.error(`[すごろく] ${entry.file}: ${e}`));
+        throw new Error(`データの書式に誤りがあります：${errs.join(" / ")}`);
+      }
+      data = d;
+    } catch (e) {
+      $("loading").hidden = true;
+      $("load-error").textContent = e.message;
+      $("load-error").hidden = false;
+      return;
+    }
+    cells = [{ start: true }, ...data.squares, { goal: true }];
+    goal = cells.length - 1;
+    document.title = data.title;
+    $("title").textContent = data.title;
+    $("year-a").textContent = data.year ?? entry.year;
+    $("count").textContent = data.squares.length;
+    $("loading").hidden = true;
+    $("start-form").hidden = false;
+  }
+
+  // ===== 盤面 =====
+  function token(i) {
+    const s = document.createElement("span");
+    s.className = `tok s${i}`;
+    s.style.setProperty("--c", `var(--p${i})`);
+    s.title = PLAYER_NAMES[i];
+    return s;
+  }
+
+  function effectLabel(e) {
+    if (!e) return "";
+    if (e.rest) return "1回休み";
+    return e.move > 0 ? `${e.move}マス進む` : `${-e.move}マス戻る`;
+  }
+
+  let cols = 0;
+  function layoutBoard(force) {
+    const w = $("board").clientWidth || 900;
+    const c = Math.max(3, Math.min(8, Math.floor((w + 6) / (MIN_CELL_PX + 6))));
+    if (c === cols && !force) return;
+    cols = c;
+    const board = $("board");
+    board.textContent = "";
+    board.style.setProperty("--cols", cols);
+    const rows = Math.ceil(cells.length / cols);
+    for (let r = 0; r < rows; r++) {
+      const row = document.createElement("div");
+      row.className = "row";
+      const items = [];
+      for (let k = 0; k < cols; k++) items.push(r * cols + k);
+      if (r % 2) items.reverse(); // 蛇行させる（奇数行は右から左）
+      for (const idx of items) {
+        const el = document.createElement("div");
+        if (idx >= cells.length) { el.className = "sq empty"; row.append(el); continue; }
+        const c = cells[idx];
+        el.id = `sq${idx}`;
+        el.className = "sq";
+        if (c.start) { el.classList.add("start"); el.append("スタート"); }
+        else if (c.goal) { el.classList.add("goal"); el.append("ゴール"); }
+        else {
+          const no = document.createElement("span"); no.className = "no"; no.textContent = idx;
+          const mo = document.createElement("span"); mo.className = "mo"; mo.textContent = `${c.month}月`;
+          const tt = document.createElement("span"); tt.className = "tt"; tt.textContent = c.title;
+          el.append(no, mo, tt);
+          if (c.effect) {
+            el.classList.add(c.effect.rest ? "rest" : c.effect.move > 0 ? "fwd" : "back");
+            const ef = document.createElement("span"); ef.className = "ef"; ef.textContent = effectLabel(c.effect);
+            el.append(ef);
+          }
+        }
+        if (idx < goal) {
+          const last = (idx + 1) % cols === 0;
+          const ar = document.createElement("span"); ar.className = "arrow"; ar.setAttribute("aria-hidden", "true");
+          ar.textContent = last ? "↓" : r % 2 ? "←" : "→";
+          el.append(ar);
+        }
+        const toks = document.createElement("span"); toks.className = "toks";
+        el.append(toks);
+        row.append(el);
+      }
+      board.append(row);
+    }
+    renderTokens();
+  }
+
+  function renderTokens() {
+    if (!st) return;
+    document.querySelectorAll(".sq .toks").forEach((t) => (t.textContent = ""));
+    document.querySelectorAll(".sq.cur").forEach((t) => t.classList.remove("cur"));
+    st.players.forEach((p, i) => {
+      const sq = $(`sq${p.pos}`);
+      if (!sq) return;
+      sq.querySelector(".toks").append(token(i));
+      if (i === st.turn && !st.over) sq.classList.add("cur");
+    });
+  }
+
+  function renderPlayers() {
+    const ul = $("players");
+    ul.textContent = "";
+    st.players.forEach((p, i) => {
+      const li = document.createElement("li");
+      if (i === st.turn && !st.over) li.className = "now";
+      const where = p.pos === 0 ? "スタート" : p.pos >= goal ? "ゴール" : `${p.pos}マス目`;
+      const small = document.createElement("small");
+      small.textContent = where + (p.rest ? "・1回休み" : "");
+      li.append(token(i), p.name, small);
+      ul.append(li);
+    });
+  }
+
+  function renderButton() {
+    const b = $("roll");
+    if (st.over) { b.textContent = "おしまい"; b.disabled = true; return; }
+    const p = st.players[st.turn];
+    const who = st.players.length > 1 ? `${p.name}が` : "";
+    b.textContent = p.rest ? `${p.name}は1回休み（次へ）` : `${who}サイコロを振る`;
+    b.disabled = st.busy;
+  }
+
+  function render() {
+    renderPlayers();
+    renderTokens();
+    renderButton();
+  }
+
+  // ===== サイコロ =====
+  const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  function showDie(n) {
+    const die = $("die");
+    die.querySelectorAll("i").forEach((el, k) => el.classList.toggle("on", PIPS[n].includes(k)));
+    die.classList.toggle("one", n === 1);
+    die.setAttribute("aria-label", `サイコロの目は ${n}`);
+  }
+  const rand6 = () => {
+    const a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    return (a[0] % 6) + 1;
+  };
+
+  // ===== 出来事の表示 =====
+  function showEvent(idx, extra) {
+    const c = cells[idx];
+    $("event-empty").hidden = true;
+    $("event").hidden = false;
+    $("ev-month").textContent = `${c.month}月`;
+    $("ev-date").textContent = c.date || "";
+    $("ev-no").textContent = `${idx}マス目`;
+    $("ev-title").textContent = c.title;
+    $("ev-text").textContent = c.text;
+    const ef = $("ev-effect");
+    ef.hidden = !c.effect && !extra;
+    ef.textContent = [c.effect ? `【${effectLabel(c.effect)}】${c.effect.note}` : "", extra || ""].filter(Boolean).join(" ");
+    const refs = $("ev-refs");
+    refs.textContent = "";
+    for (const r of c.refs) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = r.u; a.textContent = r.t; a.target = "_blank"; a.rel = "noopener";
+      li.append("出典：", a);
+      refs.append(li);
+    }
+    document.querySelectorAll(".sq.landed").forEach((t) => t.classList.remove("landed"));
+    $(`sq${idx}`)?.classList.add("landed");
+  }
+
+  function addLog(i, text) {
+    const li = document.createElement("li");
+    const who = document.createElement("small");
+    who.textContent = `${st.players[i].name}　`;
+    li.append(token(i), " ", who, text);
+    $("log").append(li);
+  }
+
+  // ===== ゲームの進行 =====
+  function newGame(cpu) {
+    st = {
+      players: Array.from({ length: 1 + cpu }, (_, i) => ({ name: PLAYER_NAMES[i], pos: 0, rest: 0 })),
+      turn: 0, busy: false, over: false,
+    };
+    $("log").textContent = "";
+    $("msg").textContent = "";
+    $("event").hidden = true;
+    $("event-empty").hidden = false;
+    $("result").hidden = true;
+    showDie(1);
+    $("start").hidden = true;
+    $("play").hidden = false;
+    layoutBoard(true);
+    render();
+    $("roll").focus();
+  }
+
+  async function moveBy(p, n) {
+    const dir = Math.sign(n);
+    for (let k = 0; k < Math.abs(n); k++) {
+      const next = p.pos + dir;
+      if (next < 0 || next > goal) break;
+      p.pos = next;
+      render();
+      if (p.pos === goal) break;
+      await sleep(STEP_MS);
+    }
+  }
+
+  function nextTurn() {
+    st.turn = (st.turn + 1) % st.players.length;
+  }
+
+  async function onRoll() {
+    if (!st || st.busy || st.over) return;
+    const i = st.turn;
+    const p = st.players[i];
+    if (p.rest) {
+      p.rest--;
+      $("msg").textContent = `${p.name}は1回休み。`;
+      addLog(i, "1回休み");
+      nextTurn();
+      render();
+      return;
+    }
+    st.busy = true;
+    renderButton();
+    const die = $("die");
+    die.classList.add("rolling");
+    const until = performance.now() + (reduceMotion ? 0 : ROLL_MS);
+    while (performance.now() < until) { showDie(rand6()); await sleep(80); }
+    die.classList.remove("rolling");
+    const n = rand6();
+    showDie(n);
+    $("msg").textContent = `${p.name}は ${n} が出た！`;
+    await sleep(STEP_MS);
+    await moveBy(p, n);
+
+    if (p.pos >= goal) return finish(i, `${n} → ゴール！`);
+    const c = cells[p.pos];
+    showEvent(p.pos);
+    addLog(i, `${n} → ${p.pos}マス目「${c.month}月 ${c.title}」`);
+
+    if (c.effect?.rest) {
+      p.rest = 1;
+    } else if (c.effect?.move) {
+      await sleep(EFFECT_WAIT_MS);
+      const from = p.pos;
+      await moveBy(p, c.effect.move);
+      if (p.pos >= goal) {
+        showEvent(from, "→ そのままゴール！");
+        return finish(i, `${effectLabel(c.effect)} → ゴール！`);
+      }
+      const d = cells[p.pos];
+      const to = d.start ? "スタート" : `${p.pos}マス目「${d.month}月 ${d.title}」`;
+      showEvent(from, `→ ${to}へ`);
+      addLog(i, `${effectLabel(c.effect)} → ${to}`);
+    }
+    nextTurn();
+    st.busy = false;
+    render();
+  }
+
+  function finish(winner, logText) {
+    st.over = true;
+    st.busy = false;
+    const w = st.players[winner];
+    w.pos = goal;
+    addLog(winner, logText);
+    $("msg").textContent = `${w.name}がゴール！`;
+    render();
+    const ranking = st.players
+      .map((p, i) => ({ p, i }))
+      .sort((a, b) => (a.i === winner ? -1 : b.i === winner ? 1 : b.p.pos - a.p.pos || a.i - b.i));
+    $("result-title").textContent = st.players.length > 1 ? `${w.name}の勝ち！` : `ゴール！ ${data.year}年の旭川を振り返りました`;
+    const ol = $("ranking");
+    ol.textContent = "";
+    if (st.players.length > 1) {
+      for (const { p, i } of ranking) {
+        const li = document.createElement("li");
+        li.append(token(i), ` ${p.name}（${p.pos >= goal ? "ゴール" : `${p.pos}マス目`}）`);
+        ol.append(li);
+      }
+    }
+    ol.hidden = st.players.length === 1;
+    $("result").hidden = false;
+    $("again").focus();
+  }
+
+  function toStart() {
+    st = null;
+    $("play").hidden = true;
+    $("start").hidden = false;
+    $("start-btn").focus();
+  }
+
+  // ===== イベント =====
+  $("start-btn").addEventListener("click", () => {
+    newGame(Number(document.querySelector('input[name="cpu"]:checked').value));
+  });
+  $("roll").addEventListener("click", onRoll);
+  $("again").addEventListener("click", () => newGame(st.players.length - 1));
+  $("to-start").addEventListener("click", toStart);
+  $("to-start-2").addEventListener("click", toStart);
+  // ボタン以外にフォーカスがあるときも、Space・Enter でサイコロを振れるようにする
+  document.addEventListener("keydown", (e) => {
+    if ($("play").hidden || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key !== " " && e.key !== "Enter") return;
+    if (e.target.closest?.("button, a, input, textarea, select")) return;
+    e.preventDefault();
+    onRoll();
+  });
+  window.addEventListener("resize", () => { if (st) layoutBoard(false); });
+
+  load();
+})();
