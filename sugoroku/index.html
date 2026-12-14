@@ -213,14 +213,14 @@
   /* サイコロと出来事 */
   .turn { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; }
   .dicebox { display: grid; justify-items: center; gap: 10px; min-width: 190px; }
-  #die {
+  .die {
     width: 84px; height: 84px; border-radius: 16px; background: var(--paper); border: 3px solid var(--text);
     display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 10px; gap: 2px;
   }
-  #die i { width: 14px; height: 14px; border-radius: 50%; place-self: center; background: transparent; }
-  #die i.on { background: var(--text); }
-  #die.one i.on { background: var(--p0); width: 18px; height: 18px; }
-  #die.rolling { animation: shake .12s linear infinite; }
+  .die i { width: 14px; height: 14px; border-radius: 50%; place-self: center; background: transparent; }
+  .die i.on { background: var(--text); }
+  .die.one i.on { background: var(--p0); width: 18px; height: 18px; }
+  .die.rolling { animation: shake .12s linear infinite; }
   @keyframes shake { 0% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } 100% { transform: rotate(-8deg); } }
   #roll { font-size: 1.1rem; padding: 12px 20px; width: 100%; }
   #roll.stop { background: var(--danger); border-color: var(--danger); color: #fff; }
@@ -237,7 +237,13 @@
   .cpu-card { font-size: .92rem; }
   .cpu-head { display: flex; align-items: center; gap: 8px; font-size: 1rem; margin: 0 0 6px; }
   .cpu-head .tok { position: static; }
-  #msg-cpu { font-weight: bold; margin: 0 0 6px; }
+  .cpu-head small { color: var(--muted); font-weight: normal; font-size: .85rem; }
+  .cpu-head.now { color: var(--accent); }
+  .cpu-turn { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; }
+  .die.small-die { width: 52px; height: 52px; border-radius: 10px; padding: 6px; border-width: 2px; flex: none; }
+  .die.small-die i { width: 9px; height: 9px; }
+  .die.small-die.one i.on { width: 12px; height: 12px; }
+  #msg-cpu { font-weight: bold; margin: 0; }
   .sq.landed-cpu { box-shadow: inset 0 0 0 3px var(--p1); }
 
   #log { margin: 0; padding-left: 2.2em; font-size: .9rem; }
@@ -251,7 +257,7 @@
   .result-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 
   @media (prefers-reduced-motion: reduce) {
-    #die.rolling { animation: none; }
+    .die.rolling { animation: none; }
   }
   @media (max-width: 640px) {
     .turn { grid-template-columns: 1fr; }
@@ -286,8 +292,6 @@
           <li>サイコロを振って進み、止まったマスに書かれた<span id="year-a">2026</span>年の旭川市の出来事を振り返ります。マスは「スタート」から月の順に並んでいます（全<span id="count">0</span>マス）。</li>
           <li>サイコロは「サイコロを振る」ボタン（キーボードの Space・Enter でも可）で転がり始め、もう一度押すと止まります。CPU の番は自動で振って止まります。</li>
           <li>青・オレンジのマスには「○マス進む」「1回休み」などの指示があります。指示で動いた先のマスの指示は使いません。</li>
-          <li>旭川駅をスタートし、石北本線で市の東の端の桜岡駅へ。そこから市の境界に沿って右回りに一周し、宗谷本線の北永山駅に着いたらゴール（宗谷本線で旭川駅へ帰ります）。途中の富良野線・函館本線の駅のマス（赤い二重の枠）に止まったら、もう一度サイコロを振ります。千代ヶ岡駅（富良野線）では1か2、神居古潭（函館本線）では奇数が出たら、忘れ物や迷子で電車に乗って旭川駅へ戻る「振り出しに戻る」です。</li>
-          <li>ピンクのマスは祝日や季節の話題、点線のマスは「ひと休み」（フリートーク）のマスです。</li>
           <li>ゴールにぴったり止まらなくても、ゴールを越えたらゴールです。</li>
           <li>1人で遊ぶときは、サイコロを振れるのは20回までです（1回休みも1回に数えます）。20回振ってもゴールできなければゲームオーバーです。</li>
           <li>CPU と対戦するときは、先にゴールしたほうの勝ちです。</li>
@@ -312,7 +316,7 @@
       <ul class="players" id="players" aria-label="今のマス目"></ul>
       <div class="turn">
         <div class="dicebox">
-          <div id="die" role="img" aria-label="サイコロ"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div id="die" class="die" role="img" aria-label="サイコロ"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
           <button type="button" id="roll">サイコロを振る</button>
           <p class="keyhint">押して転がし、もう一度押して止める（Space・Enter キーでも可）</p>
         </div>
@@ -326,9 +330,12 @@
 
     <!-- CPU と対戦するときの、CPU の止まったマス（自分のマスの表示は上書きしない） -->
     <section class="card cpu-card" id="cpu-card" hidden>
-      <h2 class="cpu-head"><span class="tok" style="--c: var(--p1)"></span>CPU</h2>
-      <div aria-live="polite">
+      <h2 class="cpu-head" id="cpu-head"><span class="tok" style="--c: var(--p1)"></span>CPU <small id="cpu-where"></small></h2>
+      <div class="cpu-turn" aria-live="polite">
+        <div id="die-cpu" class="die small-die" role="img" aria-label="CPU のサイコロ"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <p id="msg-cpu"></p>
+      </div>
+      <div aria-live="polite">
         <div id="event-cpu" class="detail" hidden></div>
         <p id="event-cpu-empty">まだ振っていません</p>
       </div>

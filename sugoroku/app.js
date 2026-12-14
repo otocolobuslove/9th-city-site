@@ -391,15 +391,22 @@
     });
   }
 
+  const whereText = (p) => (p.pos === 0 ? "スタート" : p.pos >= goal ? "ゴール" : `${p.pos}マス目`) + (p.rest ? "・1回休み" : "");
+
+  // 自分の今のマス目はサイコロの枠の上部に、CPU の分は CPU の枠の見出しに出す
   function renderPlayers() {
     const ul = $("players");
     ul.textContent = "";
     st.players.forEach((p, i) => {
+      if (p.cpu) {
+        $("cpu-where").textContent = whereText(p);
+        $("cpu-head").classList.toggle("now", i === st.turn && !st.over);
+        return;
+      }
       const li = document.createElement("li");
       if (i === st.turn && !st.over) li.className = "now";
-      const where = p.pos === 0 ? "スタート" : p.pos >= goal ? "ゴール" : `${p.pos}マス目`;
       const small = document.createElement("small");
-      small.textContent = where + (p.rest ? "・1回休み" : "") + (st.rollsLeft != null ? `・残り${st.rollsLeft}回` : "");
+      small.textContent = whereText(p) + (st.rollsLeft != null ? `・残り${st.rollsLeft}回` : "");
       li.append(token(i), p.name, small);
       ul.append(li);
     });
@@ -434,8 +441,9 @@
 
   // ===== サイコロ =====
   const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-  function showDie(n) {
-    const die = $("die");
+  // CPU の番は CPU の枠のサイコロに出す
+  const dieOf = (who = st?.turn ?? 0) => $(st?.players[who]?.cpu ? "die-cpu" : "die");
+  function showDie(n, die = dieOf()) {
     die.querySelectorAll("i").forEach((el, k) => el.classList.toggle("on", PIPS[n].includes(k)));
     die.classList.toggle("one", n === 1);
     die.setAttribute("aria-label", `サイコロの目は ${n}`);
@@ -455,7 +463,6 @@
     const head = el("div", "ev-head");
     if (c.month) head.append(el("span", "ev-month", `${c.month}月`));
     if (c.date) head.append(el("span", "ev-date", c.date));
-    head.append(el("span", "ev-date", (c.goal ? "ゴール" : `${idx}マス目`) + (c.kind === "holiday" ? "・祝日/季節" : c.kind === "free" ? "・空白マス" : c.kind === "station" ? "・市の境界の駅" : "")));
     box.append(head, el("h3", null, c.title), el("p", null, c.text));
     const note = c.effect ? `【${effectLabel(c.effect)}】${c.effect.note}` : c.role === "back" ? `【振り出しに戻る？】止まったらもう一度サイコロを振り、${facesText(c.faces)}が出たら${c.line}で旭川駅（スタート）へ戻る` : "";
     const ef = [note, extra || ""].filter(Boolean).join(" ");
@@ -583,7 +590,8 @@
     $("event").hidden = true;
     $("event-empty").hidden = false;
     $("result").hidden = true;
-    showDie(1);
+    showDie(1, $("die"));
+    showDie(1, $("die-cpu"));
     $("start").hidden = true;
     $("play").hidden = false;
     layoutBoard(true);
@@ -667,7 +675,7 @@
   }
 
   function startRoll() {
-    $("die").classList.add("rolling");
+    dieOf().classList.add("rolling");
     say(st.players[st.turn].cpu ? "サイコロが転がっています…" : "好きなタイミングでストップ！");
     st.rolling = setInterval(() => showDie(rand6()), FACE_MS);
     renderButton();
@@ -677,7 +685,7 @@
     clearInterval(st.rolling);
     st.rolling = null;
     st.busy = true;
-    $("die").classList.remove("rolling");
+    dieOf().classList.remove("rolling");
     let n = rand6();
     if (st.judge != null) {
       // 振り出しに戻るか決めるサイコロ。CPU はイカサマで、必ず戻らない目を出す（回数には数えない）
