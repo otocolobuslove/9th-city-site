@@ -12,7 +12,11 @@
   const EFFECT_WAIT_MS = 900; // 止まったマスを見せてから、マスの指示で動き始めるまで（ミリ秒）
   const PLAYER_NAMES = ["あなた", "CPU1", "CPU2", "CPU3"];
   // 盤面の1行のマス数を決めるときの、1マスの最小の幅（px）
-  const MIN_CELL_PX = 128;
+  const MIN_CELL_PX = 104;
+  // マスの種類。event: 出来事（出典が必須） / holiday: 祝日・季節の話題 / free: 空白マス（ひと休み）
+  const KINDS = ["event", "holiday", "free"];
+  const FREE_TITLE = "ひと休み";
+  const FREE_TEXT = "フリートークのマス。ここまでで気になった出来事や、自分の一年を振り返ろう。";
 
   const $ = (id) => document.getElementById(id);
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -29,14 +33,24 @@
     if (!d || typeof d !== "object") return ["JSON の中身がオブジェクトではありません"];
     if (typeof d.title !== "string" || !d.title) errs.push("title がありません");
     if (!Array.isArray(d.squares) || !d.squares.length) errs.push("squares（マスの配列）がありません");
-    else d.squares.forEach((s, i) => {
+    else {
+      let lastMonth = 0;
+      d.squares.forEach((s, i) => {
       const at = `${i + 1}マス目`;
-      if (!Number.isInteger(s.month) || s.month < 1 || s.month > 12) errs.push(`${at}: month は 1〜12 の整数にしてください`);
-      if (typeof s.title !== "string" || !s.title) errs.push(`${at}: title がありません`);
-      if (typeof s.text !== "string" || !s.text) errs.push(`${at}: text がありません`);
-      if (!Array.isArray(s.refs) || !s.refs.length || s.refs.some((r) => !r || typeof r.t !== "string" || !/^https?:\/\//.test(r.u || "")))
+      const kind = s.kind ?? "event";
+      if (!KINDS.includes(kind)) errs.push(`${at}: kind は ${KINDS.join(" / ")} のどれかにしてください`);
+      // 空白マス（free）は月・見出し・説明・出典を省ける。出来事（event）は出典が必須
+      const needMonth = kind !== "free" || s.month != null;
+      if (needMonth && (!Number.isInteger(s.month) || s.month < 1 || s.month > 12)) errs.push(`${at}: month は 1〜12 の整数にしてください`);
+      if (kind !== "free" && (typeof s.title !== "string" || !s.title)) errs.push(`${at}: title がありません`);
+      if (kind !== "free" && (typeof s.text !== "string" || !s.text)) errs.push(`${at}: text がありません`);
+      const badRefs = (r) => !Array.isArray(r) || r.some((x) => !x || typeof x.t !== "string" || !/^https?:\/\//.test(x.u || ""));
+      if (kind === "event" ? badRefs(s.refs) || !s.refs.length : s.refs != null && badRefs(s.refs))
         errs.push(`${at}: refs（出典）は { t: 表示名, u: URL } の配列にしてください`);
-      if (i > 0 && s.month < d.squares[i - 1].month) errs.push(`${at}: 月の順に並べてください`);
+      if (Number.isInteger(s.month)) {
+        if (s.month < lastMonth) errs.push(`${at}: 月の順に並べてください`);
+        lastMonth = s.month;
+      }
       if (s.effect != null) {
         const e = s.effect;
         const okMove = Number.isInteger(e.move) && e.move !== 0 && e.rest == null;
@@ -44,7 +58,8 @@
         if (!okMove && !okRest) errs.push(`${at}: effect は { move: 0以外の整数 } か { rest: 1 } にしてください`);
         if (typeof e.note !== "string" || !e.note) errs.push(`${at}: effect.note（指示の説明）がありません`);
       }
-    });
+      });
+    }
     return errs;
   }
 
@@ -67,7 +82,10 @@
       $("load-error").hidden = false;
       return;
     }
-    cells = [{ start: true }, ...data.squares, { goal: true }];
+    cells = [{ start: true }, ...data.squares.map((s) => {
+      const kind = s.kind ?? "event";
+      return kind === "free" ? { ...s, kind, title: s.title || FREE_TITLE, text: s.text || FREE_TEXT } : { ...s, kind };
+    }), { goal: true }];
     goal = cells.length - 1;
     document.title = data.title;
     $("title").textContent = data.title;
@@ -117,10 +135,12 @@
         if (c.start) { el.classList.add("start"); el.append("スタート"); }
         else if (c.goal) { el.classList.add("goal"); el.append("ゴール"); }
         else {
+          el.classList.add(c.kind);
           const no = document.createElement("span"); no.className = "no"; no.textContent = idx;
-          const mo = document.createElement("span"); mo.className = "mo"; mo.textContent = `${c.month}月`;
+          el.append(no);
+          if (c.month) { const mo = document.createElement("span"); mo.className = "mo"; mo.textContent = `${c.month}月`; el.append(mo); }
           const tt = document.createElement("span"); tt.className = "tt"; tt.textContent = c.title;
-          el.append(no, mo, tt);
+          el.append(tt);
           if (c.effect) {
             el.classList.add(c.effect.rest ? "rest" : c.effect.move > 0 ? "fwd" : "back");
             const ef = document.createElement("span"); ef.className = "ef"; ef.textContent = effectLabel(c.effect);
@@ -140,6 +160,12 @@
       board.append(row);
     }
     renderTokens();
+  }
+
+  // 横に並べる画面（盤面の横にサイコロと出来事を固定）では、動いているコマが見えるように盤面をスクロールする
+  const wide = window.matchMedia("(min-width: 1000px)");
+  function follow(idx) {
+    if (wide.matches) $(`sq${idx}`)?.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
   }
 
   function renderTokens() {
@@ -202,9 +228,9 @@
     const c = cells[idx];
     $("event-empty").hidden = true;
     $("event").hidden = false;
-    $("ev-month").textContent = `${c.month}月`;
+    $("ev-month").textContent = c.month ? `${c.month}月` : "";
     $("ev-date").textContent = c.date || "";
-    $("ev-no").textContent = `${idx}マス目`;
+    $("ev-no").textContent = `${idx}マス目` + (c.kind === "holiday" ? "・祝日/季節" : c.kind === "free" ? "・空白マス" : "");
     $("ev-title").textContent = c.title;
     $("ev-text").textContent = c.text;
     const ef = $("ev-effect");
@@ -212,7 +238,7 @@
     ef.textContent = [c.effect ? `【${effectLabel(c.effect)}】${c.effect.note}` : "", extra || ""].filter(Boolean).join(" ");
     const refs = $("ev-refs");
     refs.textContent = "";
-    for (const r of c.refs) {
+    for (const r of c.refs || []) {
       const li = document.createElement("li");
       const a = document.createElement("a");
       a.href = r.u; a.textContent = r.t; a.target = "_blank"; a.rel = "noopener";
@@ -221,6 +247,12 @@
     }
     document.querySelectorAll(".sq.landed").forEach((t) => t.classList.remove("landed"));
     $(`sq${idx}`)?.classList.add("landed");
+  }
+
+  function sqLabel(idx) {
+    const c = cells[idx];
+    if (c.start) return "スタート";
+    return `${idx}マス目「${c.month ? `${c.month}月 ` : ""}${c.title}」`;
   }
 
   function addLog(i, text) {
@@ -257,6 +289,7 @@
       if (next < 0 || next > goal) break;
       p.pos = next;
       render();
+      follow(p.pos);
       if (p.pos === goal) break;
       await sleep(STEP_MS);
     }
@@ -294,7 +327,7 @@
     if (p.pos >= goal) return finish(i, `${n} → ゴール！`);
     const c = cells[p.pos];
     showEvent(p.pos);
-    addLog(i, `${n} → ${p.pos}マス目「${c.month}月 ${c.title}」`);
+    addLog(i, `${n} → ${sqLabel(p.pos)}`);
 
     if (c.effect?.rest) {
       p.rest = 1;
@@ -306,8 +339,7 @@
         showEvent(from, "→ そのままゴール！");
         return finish(i, `${effectLabel(c.effect)} → ゴール！`);
       }
-      const d = cells[p.pos];
-      const to = d.start ? "スタート" : `${p.pos}マス目「${d.month}月 ${d.title}」`;
+      const to = sqLabel(p.pos);
       showEvent(from, `→ ${to}へ`);
       addLog(i, `${effectLabel(c.effect)} → ${to}`);
     }

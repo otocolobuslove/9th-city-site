@@ -3,11 +3,41 @@
   "title": "旭川市 2026年 振り返りすごろく",
   "squares": [
     {
+      "kind": "holiday",
+      "month": 1,
+      "date": "1月1日",
+      "title": "元日",
+      "text": "一年のはじまり。旭川の正月は雪の中。今年のお正月はどう過ごした？",
+      "refs": [{"t": "内閣府「国民の祝日」について", "u": "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html"}]
+    },
+    {
+      "month": 1,
+      "date": "1月6日発表",
+      "title": "住みたい田舎ランキングで上位に",
+      "text": "移住の情報誌による「住みたい田舎ベストランキング」で、旭川市が北海道エリアの若者・単身者部門2位、総合6位などに選ばれた。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/1400/ijyu/ijyu_update/d083175.html"}],
+      "effect": {"move": 2, "note": "住みやすさが追い風。2マス進む"}
+    },
+    {
+      "month": 1,
+      "date": "1月11日",
+      "title": "20歳を祝うつどい",
+      "text": "市民文化会館で「旭川市20歳を祝うつどい」が開かれ、約2000人が参加した。抽選会や、20歳のメッセージの展示もあった。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/329/330/332/d081161.html"}]
+    },
+    {
+      "month": 1,
+      "date": "1月13日",
+      "title": "リユースで連携協定",
+      "text": "ごみを減らすため、旭川市は地域の売り買いサイトを運営する会社と、使わなくなった物の再利用（リユース）を進める協定を結んだ。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/10013/10014/d083138.html"}]
+    },
+    {
       "month": 2,
       "date": "2月5日",
       "title": "市の予算が過去最大に",
       "text": "旭川市が2026年度の予算案を発表した。一般会計は1818億円で、2年続けて過去最大を更新した。物価高への対策も盛り込まれた。",
-      "refs": [{ "t": "北海道新聞（2026年2月5日）", "u": "https://www.hokkaido-np.co.jp/article/1271872/" }]
+      "refs": [{"t": "北海道新聞（2026年2月5日）", "u": "https://www.hokkaido-np.co.jp/article/1271872/"}]
     },
     {
       "month": 2,
@@ -15,17 +45,17 @@
       "title": "第67回 旭川冬まつり",
       "text": "旭橋近くの石狩川の河川敷を主会場に、6日間開かれた。大きな雪像のステージや、長いすべり台が名物の、旭川の冬の一大イベントである。",
       "refs": [
-        { "t": "北海道新聞（2026年2月11日）", "u": "https://www.hokkaido-np.co.jp/article/1274058/" },
-        { "t": "旭川冬まつり公式サイト", "u": "https://asahikawa-winterfes.jp/" }
+        {"t": "北海道新聞（2026年2月11日）", "u": "https://www.hokkaido-np.co.jp/article/1274058/"},
+        {"t": "旭川冬まつり公式サイト", "u": "https://asahikawa-winterfes.jp/"}
       ],
-      "effect": { "move": 2, "note": "雪のすべり台で2マス進む" }
+      "effect": {"move": 2, "note": "雪のすべり台で2マス進む"}
     },
     {
       "month": 2,
       "date": "2月7日〜9日",
       "title": "雪あかりの動物園",
       "text": "冬まつりの期間に合わせて、旭山動物園が夜まで開園し、園内を雪のあかりで照らした。旭山動物園は、動物の自然な動きを見せる「行動展示」で知られる市営の動物園である。",
-      "refs": [{ "t": "旭山動物園くらぶ", "u": "https://zooclub.jp/news/yukiakarizoo2026/" }]
+      "refs": [{"t": "旭山動物園くらぶ", "u": "https://zooclub.jp/news/yukiakarizoo2026/"}]
     },
     {
       "month": 2,
@@ -33,25 +63,68 @@
       "title": "朝は氷点下16.7度",
       "text": "2月9日の朝、旭川で氷点下16.7度を観測した。盆地の旭川は冬の冷え込みが厳しく、1902年には日本の最低気温の記録（氷点下41.0度）を出している。",
       "refs": [
-        { "t": "気象庁 札幌管区気象台（2月9日の最低気温）", "u": "https://www.data.jma.go.jp/sapporo/tenki/kansoku/amedasrank/archives/index20260209mnname.html" },
-        { "t": "Wikipedia「旭川市」", "u": "https://ja.wikipedia.org/wiki/%E6%97%AD%E5%B7%9D%E5%B8%82" }
+        {"t": "気象庁 札幌管区気象台（2月9日の最低気温）", "u": "https://www.data.jma.go.jp/sapporo/tenki/kansoku/amedasrank/archives/index20260209mnname.html"},
+        {"t": "Wikipedia「旭川市」", "u": "https://ja.wikipedia.org/wiki/%E6%97%AD%E5%B7%9D%E5%B8%82"}
       ],
-      "effect": { "rest": 1, "note": "寒くて布団から出られない。1回休み" }
+      "effect": {"rest": 1, "note": "寒くて布団から出られない。1回休み"}
+    },
+    {
+      "kind": "holiday",
+      "month": 2,
+      "date": "2月11日",
+      "title": "建国記念の日",
+      "text": "冬まつりの最終日と重なった祝日。雪像を見に行った人も多かったはず。冬の旭川でいちばん好きな過ごし方は？",
+      "refs": [{"t": "内閣府「国民の祝日」について", "u": "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html"}]
+    },
+    {
+      "month": 2,
+      "date": "2月から",
+      "title": "新しい救急車が出動開始",
+      "text": "新しく買った救急車が、南消防署の東光出張所で使われ始めた。夜でも昼でも目立つよう、光を反射するマーキングをしている。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/311/312/d083126.html"}]
+    },
+    {
+      "month": 3,
+      "date": "3月5日",
+      "title": "新人奨励賞の贈呈式",
+      "text": "30歳未満の若い人を表彰する「旭川市新人奨励賞」が、陸上・家具の技能・バレーボール・レスリングの分野の4人に贈られた。旭川は家具づくりの町としても知られる。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/700/701/710/p001702.html"}]
+    },
+    {
+      "month": 3,
+      "date": "3月7日〜4月7日",
+      "title": "新名物「旭川ナポリタン」",
+      "text": "市の「食の応援隊」とシェフが3年かけて開発した「旭川ナポリタン」が完成し、旭山動物園の東門のレストランで期間限定で売られた。旭川産の野菜や米粉の麺を使っている。",
+      "refs": [
+        {"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/364/374/382/d077706.html"},
+        {"t": "旭川市（販売の様子）", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/364/374/382/d083503.html"}
+      ],
+      "effect": {"move": 1, "note": "おなかいっぱいで1マス進む"}
     },
     {
       "month": 3,
       "date": "3月",
       "title": "アザラシの赤ちゃん",
       "text": "旭山動物園で生まれたゴマフアザラシの赤ちゃんが、すくすくと育っている様子が伝えられた。生まれたばかりのころは、真っ白な毛に包まれている。",
-      "refs": [{ "t": "北海道新聞（動画）", "u": "https://www.hokkaido-np.co.jp/movies/detail/6391236266112/" }]
+      "refs": [{"t": "北海道新聞（動画）", "u": "https://www.hokkaido-np.co.jp/movies/detail/6391236266112/"}]
+    },
+    {
+      "kind": "free"
     },
     {
       "month": 3,
       "date": "3月29日",
       "title": "国際線の定期便がゼロに",
       "text": "旭川と台北を結ぶ定期便が、パイロット不足を理由に3月29日から運休した。前の年の秋には韓国・仁川との便も運休しており、旭川空港の国際線の定期便がなくなった。",
-      "refs": [{ "t": "北海道新聞", "u": "https://www.hokkaido-np.co.jp/article/1273754/" }],
-      "effect": { "move": -2, "note": "飛行機が飛ばない。2マス戻る" }
+      "refs": [{"t": "北海道新聞", "u": "https://www.hokkaido-np.co.jp/article/1273754/"}],
+      "effect": {"move": -2, "note": "飛行機が飛ばない。2マス戻る"}
+    },
+    {
+      "month": 3,
+      "date": "3月31日",
+      "title": "市史のデジタルアーカイブに資料追加",
+      "text": "旭川の年表・写真・地図などをインターネットで見られる市史デジタルアーカイブ「旭川のあゆみ」に、新しい資料が加わった。昔の旭川の姿をたどれる。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/329/348/363/d081500.html"}]
     },
     {
       "month": 4,
@@ -59,8 +132,8 @@
       "title": "旭川空港が「特定利用空港」に",
       "text": "自衛隊や海上保安庁がふだんから使いやすくする「特定利用空港」に、旭川空港が加わった。市の説明会では、住民から不安の声も出た。",
       "refs": [
-        { "t": "北海道新聞（2026年6月24日）", "u": "https://www.hokkaido-np.co.jp/article/1329233/" },
-        { "t": "旭川市の資料（2026年2月）", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/452/459/460/d082934_d/fil/260217_soumusiryou.pdf" }
+        {"t": "北海道新聞（2026年6月24日）", "u": "https://www.hokkaido-np.co.jp/article/1329233/"},
+        {"t": "旭川市の資料（2026年2月）", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/452/459/460/d082934_d/fil/260217_soumusiryou.pdf"}
       ]
     },
     {
@@ -68,7 +141,30 @@
       "date": "2026年度から",
       "title": "すべての5歳児に健診",
       "text": "旭川市は、すべての5歳児を対象にした健診を始めた。集団生活の様子から早めに支えが必要な子に気づくねらいで、道内の都市部では小樽市とともに初めての取り組みである。",
-      "refs": [{ "t": "北海道新聞（2026年5月15日）", "u": "https://www.hokkaido-np.co.jp/article/1312083/" }]
+      "refs": [{"t": "北海道新聞（2026年5月15日）", "u": "https://www.hokkaido-np.co.jp/article/1312083/"}]
+    },
+    {
+      "month": 4,
+      "date": "4月4日〜",
+      "title": "図書館で「知ってほしい、こんな旭川」",
+      "text": "中央図書館で、旭川の歴史や暮らしを伝える郷土の本や資料を紹介する展示が始まった。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/event/category-06/d081696.html"}]
+    },
+    {
+      "kind": "holiday",
+      "month": 4,
+      "date": "4月29日〜5月5日",
+      "title": "ゴールデンウィーク",
+      "text": "昭和の日から始まる大型連休。旭川では、まだ雪が残る山を見ながらの春。連休はどこへ行った？",
+      "refs": [{"t": "内閣府「国民の祝日」について", "u": "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html"}]
+    },
+    {
+      "month": 5,
+      "date": "5月上旬",
+      "title": "常磐公園でお花見",
+      "text": "旭川の花見の名所・常磐公園には、エゾヤマザクラが約200本ある。北海道の桜は本州より遅く、5月上旬ごろが見ごろになる。",
+      "refs": [{"t": "ウェザーニュース（常磐公園）", "u": "https://weathernews.jp/sakura/spot/1203/"}],
+      "effect": {"rest": 1, "note": "お花見でのんびり。1回休み"}
     },
     {
       "month": 5,
@@ -76,24 +172,50 @@
       "title": "アフター菓子博あさひかわ",
       "text": "2025年に開かれた「あさひかわ菓子博」を引き継ぐイベントが、大雪アリーナで3日間開かれた。高校生がスイーツを競う「スイーツ甲子園」もあった。",
       "refs": [
-        { "t": "北海道新聞（開催前）", "u": "https://www.hokkaido-np.co.jp/article/1277747/" },
-        { "t": "北海道新聞（初日）", "u": "https://www.hokkaido-np.co.jp/article/1309487/" }
+        {"t": "北海道新聞（開催前）", "u": "https://www.hokkaido-np.co.jp/article/1277747/"},
+        {"t": "北海道新聞（初日）", "u": "https://www.hokkaido-np.co.jp/article/1309487/"}
       ],
-      "effect": { "move": 2, "note": "甘いものでパワー回復。2マス進む" }
+      "effect": {"move": 2, "note": "甘いものでパワー回復。2マス進む"}
     },
     {
       "month": 5,
       "date": "5月",
       "title": "21年ぶり、5月に積雪",
       "text": "5月としては2005年以来21年ぶりに積雪を観測した。同じ月に最高気温25度以上の夏日もあり、寒暖差の激しい5月になった。サクラと雪の「共演」も見られた。",
-      "refs": [{ "t": "北海道新聞", "u": "https://www.hokkaido-np.co.jp/article/1320877/" }]
+      "refs": [{"t": "北海道新聞", "u": "https://www.hokkaido-np.co.jp/article/1320877/"}]
     },
     {
       "month": 6,
       "date": "6月3日",
       "title": "30.8度の真夏日",
       "text": "6月3日、旭川で30.8度を観測し、この年いちばんの暑さになった（当時）。旭川は冬の寒さだけでなく、夏の暑さも厳しい。",
-      "refs": [{ "t": "UHB 北海道ニュース", "u": "https://www.uhb.jp/news/single.html?id=59820" }]
+      "refs": [{"t": "UHB 北海道ニュース", "u": "https://www.uhb.jp/news/single.html?id=59820"}]
+    },
+    {
+      "month": 6,
+      "date": "6月4日〜6日",
+      "title": "北海道護国神社祭",
+      "text": "旭川に初夏を告げる祭り。常磐公園のまわりに屋台がずらりと並ぶ。",
+      "refs": [{"t": "旭川観光物産情報（なまら旭川）", "u": "https://namara-asahikawa.jp/xo_event/2026%E5%B9%B4%EF%BC%88%E4%BB%A4%E5%92%8C8%E5%B9%B4%EF%BC%89%E5%8C%97%E6%B5%B7%E9%81%93%E8%AD%B7%E5%9B%BD%E7%A5%9E%E7%A4%BE%E7%A5%AD/"}]
+    },
+    {
+      "month": 6,
+      "date": "6月10日",
+      "title": "マヌルネコのヒデが来園",
+      "text": "名古屋市の東山動植物園から、マヌルネコのオス「ヒデ」（1歳）が旭山動物園にやって来て、一般公開が始まった。4月には、岩山をイメージした新しい放飼場ができていた。",
+      "refs": [
+        {"t": "北海道新聞（お披露目）", "u": "https://www.hokkaido-np.co.jp/article/1326090/"},
+        {"t": "名古屋市（転出の発表）", "u": "https://www.city.nagoya.jp/houdou/3003942/3003944/3004742.html"}
+      ],
+      "effect": {"move": 2, "note": "ヒデに会いに急ぐ。2マス進む"}
+    },
+    {
+      "month": 6,
+      "date": "6月20日",
+      "title": "けんスポ！ 市民スポーツの日",
+      "text": "旭川駅前の広場で、スポーツを通じた健康づくりのイベント「けんスポ！」が開かれた。プロレスやピックルボールの体験、ダンスのステージなどがあった。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/329/338/346/d083914.html"}],
+      "effect": {"move": 2, "note": "体を動かして2マス進む"}
     },
     {
       "month": 6,
@@ -101,9 +223,48 @@
       "title": "旭川空港 開港60年",
       "text": "1966年に開港した旭川空港が60周年を迎え、記念の式典が開かれた。プロペラ機から始まり、ジェット化や国際線の就航を経て、道北の空の玄関口になった。",
       "refs": [
-        { "t": "北海道新聞（動画）", "u": "https://www.hokkaido-np.co.jp/movies/detail/6399798383112" },
-        { "t": "北海道新聞（連載）", "u": "https://www.hokkaido-np.co.jp/article/1331799/" }
+        {"t": "北海道新聞（動画）", "u": "https://www.hokkaido-np.co.jp/movies/detail/6399798383112"},
+        {"t": "北海道新聞（連載）", "u": "https://www.hokkaido-np.co.jp/article/1331799/"}
       ]
+    },
+    {
+      "kind": "free"
+    },
+    {
+      "month": 7,
+      "date": "7月1日",
+      "title": "市役所に落ち着ける部屋",
+      "text": "光や音の刺激を避けて気持ちを落ち着けられる「カームダウン・クールダウンスペース」が、市役所の総合庁舎2階にできた。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/10013/10014/d084163.html"}]
+    },
+    {
+      "month": 7,
+      "date": "7月発表",
+      "title": "マイセン約250点が寄贈される",
+      "text": "市民の夫妻から、ドイツの名窯マイセンの磁器約250点（約2億4千万円相当）が市に贈られた。旭川駅で展示する準備が進められている。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/10013/10014/d084205.html"}]
+    },
+    {
+      "month": 7,
+      "date": "7月18日〜8月30日",
+      "title": "科学館で「天気のふしぎ」展",
+      "text": "旭川市科学館サイパルで、天気のしくみを学べる企画展が開かれた。サイパルは大きなプラネタリウムもある科学館である。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/science/20/d084295.html"}]
+    },
+    {
+      "month": 7,
+      "date": "7月20日〜22日",
+      "title": "上川神社祭",
+      "text": "常磐公園に屋台がたくさん並び、上川神社の頓宮では神楽舞が奉納された。旭川の夏の祭りの一つである。",
+      "refs": [{"t": "号外NET 旭川市", "u": "https://asahikawa.goguynet.jp/2026/07/21/kamikawajinjyasai-kaguramai-20260721asahikawa/"}]
+    },
+    {
+      "kind": "holiday",
+      "month": 7,
+      "date": "7月20日",
+      "title": "海の日",
+      "text": "旭川は海から遠い内陸の町。夏の旭川で、海のかわりに涼むならどこ？",
+      "refs": [{"t": "内閣府「国民の祝日」について", "u": "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html"}]
     },
     {
       "month": 7,
@@ -111,40 +272,136 @@
       "title": "旭川夏まつり",
       "text": "3日間の夏まつりの初日には、石狩川の河畔で約4000発の花火が打ち上げられた。買物公園などでもにぎやかな催しがあった。",
       "refs": [
-        { "t": "ウォーカープラス（花火大会）", "u": "https://hanabi.walkerplus.com/sokuho/ar0101e00753_20260730/" },
-        { "t": "北海道新聞 花火大会特集", "u": "https://www.hokkaido-np.co.jp/hanabi2026/asahikawa/" }
+        {"t": "ウォーカープラス（花火大会）", "u": "https://hanabi.walkerplus.com/sokuho/ar0101e00753_20260730/"},
+        {"t": "北海道新聞 花火大会特集", "u": "https://www.hokkaido-np.co.jp/hanabi2026/asahikawa/"}
       ],
-      "effect": { "move": 3, "note": "花火で盛り上がって3マス進む" }
+      "effect": {"move": 3, "note": "花火で盛り上がって3マス進む"}
+    },
+    {
+      "month": 8,
+      "date": "8月1日",
+      "title": "旭川市民の日",
+      "text": "8月1日は旭川市民の日。記念のフェスや、まちづくりに貢献した人の表彰があり、市の施設の一部が無料で開放された。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/408/0801/d074793.html"}]
+    },
+    {
+      "month": 8,
+      "date": "8月1日〜7日",
+      "title": "あさひかわピースウィーク",
+      "text": "中央図書館などで、被爆体験を伝える講話や絵本の読み語り、平和のポスター展が開かれた。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/408/427/429/d084457.html"}]
+    },
+    {
+      "month": 8,
+      "date": "8月5日〜10月31日",
+      "title": "神居古潭にビジターセンター",
+      "text": "石狩川の景勝地・神居古潭に、期間限定のビジターセンター「KAMUY GATE」が開かれた。神居古潭はアイヌ語で「神のいる場所」を意味する。",
+      "refs": [
+        {"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/329/348/366/d084639.html"},
+        {"t": "Wikipedia「神居古潭」", "u": "https://ja.wikipedia.org/wiki/%E7%A5%9E%E5%B1%85%E5%8F%A4%E6%BD%AD"}
+      ]
+    },
+    {
+      "month": 8,
+      "date": "8月6日〜10日",
+      "title": "韓国・水原市の青少年が来旭",
+      "text": "友好都市の韓国・水原市から青少年を迎える交流事業があった。旭川はアメリカ・中国・韓国、鹿児島県南さつま市とも姉妹・友好都市である。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/408/437/d081558.html"}]
+    },
+    {
+      "kind": "holiday",
+      "month": 8,
+      "date": "8月11日",
+      "title": "山の日",
+      "text": "旭川からは大雪山の山々がよく見える。今年、山には行った？",
+      "refs": [{"t": "内閣府「国民の祝日」について", "u": "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html"}]
     },
     {
       "month": 8,
       "date": "8月22日・23日",
       "title": "あさひかわアイヌフェス",
       "text": "旭川駅前の広場で、アイヌの古典舞踊や楽器トンコリの演奏、文化体験、グルメなどを楽しむイベントが初めて企画された。旭川はアイヌ文化とのつながりが深い土地である。",
-      "refs": [{ "t": "あさひかわアイヌフェス公式サイト", "u": "https://asahikawa-aynufes.com/" }]
+      "refs": [{"t": "あさひかわアイヌフェス公式サイト", "u": "https://asahikawa-aynufes.com/"}]
+    },
+    {
+      "month": 8,
+      "date": "8月22日〜9月23日",
+      "title": "買物公園に「まちにち計画」",
+      "text": "日本初の恒久的な歩行者天国として知られる平和通買物公園の4か所に、くつろげる場所をつくり、路上演奏も行う社会実験が行われた。",
+      "refs": [
+        {"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/408/800/d084083.html"},
+        {"t": "Wikipedia「平和通買物公園」", "u": "https://ja.wikipedia.org/wiki/%E5%B9%B3%E5%92%8C%E9%80%9A%E8%B2%B7%E7%89%A9%E5%85%AC%E5%9C%92"}
+      ]
+    },
+    {
+      "month": 9,
+      "date": "9月1日",
+      "title": "生活道路は時速30キロに",
+      "text": "法律の改正で、センターラインのない生活道路の法定速度が、時速60キロから30キロに下がった。旭川の道路も対象である。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/320/327/327002/d084723.html"}],
+      "effect": {"move": -1, "note": "ゆっくり運転。1マス戻る"}
+    },
+    {
+      "month": 9,
+      "date": "9月3日・6日",
+      "title": "トマトジュースづくり体験",
+      "text": "市の農業センターで、トマトジュースを作る体験会が開かれた。参加者は1リットルの瓶4本ほどを持ち帰った。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/event/category-01/d084582.html"}]
     },
     {
       "month": 9,
       "date": "9月5日・6日",
       "title": "ベトナムフェスティバル",
       "text": "旭川駅前の広場で、ベトナムの料理や文化を楽しむイベントが初めて開かれた。フォーやバインミーなどを出すお店が並んだ。",
-      "refs": [{ "t": "北海道新聞（2026年9月5日）", "u": "https://www.hokkaido-np.co.jp/article/1365567/" }]
+      "refs": [{"t": "北海道新聞（2026年9月5日）", "u": "https://www.hokkaido-np.co.jp/article/1365567/"}]
+    },
+    {
+      "month": 9,
+      "date": "9月12日",
+      "title": "市民芸術マルシェのプレイベント",
+      "text": "2027年10月の開催を目指す「市民芸術マルシェ（仮称）」の試しのイベントが、買物公園周辺の3会場で開かれた。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/329/348/354/d084450.html"}]
+    },
+    {
+      "kind": "holiday",
+      "month": 9,
+      "date": "9月21日",
+      "title": "敬老の日",
+      "text": "9月は祝日が続く「シルバーウィーク」。お世話になっている人に、ありがとうを伝えた？",
+      "refs": [{"t": "内閣府「国民の祝日」について", "u": "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html"}]
     },
     {
       "month": 9,
       "date": "9月23日〜10月29日",
       "title": "台北とのチャーター便",
       "text": "定期便がなくなった台北との間に、台湾の航空会社がチャーター便を飛ばした。国際線をもう一度呼び込むための取り組みが続いている。",
-      "refs": [{ "t": "北海道エアポート（プレスリリース）", "u": "https://www.hokkaido-airports.com/ja/corporate/pressrelease/assets/docs/260810_Release_HAP.pdf" }],
-      "effect": { "move": 1, "note": "空の便が戻ってきた。1マス進む" }
+      "refs": [{"t": "北海道エアポート（プレスリリース）", "u": "https://www.hokkaido-airports.com/ja/corporate/pressrelease/assets/docs/260810_Release_HAP.pdf"}],
+      "effect": {"move": 1, "note": "空の便が戻ってきた。1マス進む"}
+    },
+    {
+      "kind": "free"
     },
     {
       "month": 10,
       "date": "10月5日",
       "title": "新アリーナ計画「立ち止まって」",
       "text": "花咲スポーツ公園に新しいアリーナを建てる計画について、市議会の調査特別委員会が報告書をまとめた。公園の中で進めるのはいったん立ち止まり、まちづくりの観点から考え直すべきだとした。",
-      "refs": [{ "t": "北海道新聞（2026年10月6日）", "u": "https://www.hokkaido-np.co.jp/article/1384519/" }],
-      "effect": { "rest": 1, "note": "いったん立ち止まる。1回休み" }
+      "refs": [{"t": "北海道新聞（2026年10月6日）", "u": "https://www.hokkaido-np.co.jp/article/1384519/"}],
+      "effect": {"rest": 1, "note": "いったん立ち止まる。1回休み"}
+    },
+    {
+      "month": 10,
+      "date": "10月6日",
+      "title": "長寿健幸競技会",
+      "text": "60歳以上の市民が、ボッチャとモルックで競う大会が大雪アリーナで開かれた。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/135/160/170/d080288.html"}]
+    },
+    {
+      "month": 10,
+      "date": "10月15日",
+      "title": "プロバスケチームと連携協定",
+      "text": "旭川市とプロバスケットボールのレバンガ北海道が協定を結んだ。旭川産のお米などを子どもの食の支援に役立てる。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/364/374/382/d085037.html"}]
     },
     {
       "month": 10,
@@ -152,17 +409,33 @@
       "title": "大阪への直行便が一年中に",
       "text": "旭川と大阪（伊丹）を結ぶ直行便が、冬ダイヤから一年を通して飛ぶようになった。関西から旭川へ来やすくなった。",
       "refs": [
-        { "t": "Aviation Wire", "u": "https://www.aviationwire.jp/archives/355509" },
-        { "t": "航空会社の特設ページ", "u": "https://www.jal.co.jp/jp/ja/dom/special/itami-hokkaido/" }
+        {"t": "Aviation Wire", "u": "https://www.aviationwire.jp/archives/355509"},
+        {"t": "航空会社の特設ページ", "u": "https://www.jal.co.jp/jp/ja/dom/special/itami-hokkaido/"}
       ],
-      "effect": { "move": 3, "note": "直行便でひとっ飛び。3マス進む" }
+      "effect": {"move": 3, "note": "直行便でひとっ飛び。3マス進む"}
     },
     {
       "month": 10,
       "date": "10月29日・30日",
       "title": "中核市サミットを道内で初開催",
       "text": "全国62の中核市の市長らが集まる「中核市サミット」が、北海道で初めて旭川で開かれた。旭山動物園の園長も地方からの挑戦について話した。",
-      "refs": [{ "t": "北海道新聞（動画）", "u": "https://www.hokkaido-np.co.jp/movies/detail/6407591892112" }]
+      "refs": [{"t": "北海道新聞（動画）", "u": "https://www.hokkaido-np.co.jp/movies/detail/6407591892112"}]
+    },
+    {
+      "kind": "holiday",
+      "month": 11,
+      "date": "11月3日",
+      "title": "文化の日",
+      "text": "旭川は彫刻のまち、家具のまちでもある。今年ふれた文化やアートで、印象に残ったものは？",
+      "refs": [{"t": "内閣府「国民の祝日」について", "u": "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html"}]
+    },
+    {
+      "month": 11,
+      "date": "11月10日",
+      "title": "道路除雪の優良表彰",
+      "text": "冬を前に、除雪の安全大会で、道路の除雪にがんばった会社や働く人が表彰された。雪国・旭川の冬の暮らしを支えている。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/440/448/449/d084788.html"}],
+      "effect": {"move": 2, "note": "除雪された道をスイスイ。2マス進む"}
     },
     {
       "month": 11,
@@ -170,16 +443,57 @@
       "title": "旭山動物園の冬の営業が始まる",
       "text": "旭山動物園の冬の営業が始まり、冷え込みの中でも大勢の観光客が訪れた。冬は雪の中のペンギンの散歩が人気である。",
       "refs": [
-        { "t": "NHK", "u": "https://news.web.nhk/newsweb/na/nd-20261111de74030" },
-        { "t": "Wikipedia「旭川市旭山動物園」", "u": "https://ja.wikipedia.org/wiki/%E6%97%AD%E5%B7%9D%E5%B8%82%E6%97%AD%E5%B1%B1%E5%8B%95%E7%89%A9%E5%9C%92" }
+        {"t": "NHK", "u": "https://news.web.nhk/newsweb/na/nd-20261111de74030"},
+        {"t": "Wikipedia「旭川市旭山動物園」", "u": "https://ja.wikipedia.org/wiki/%E6%97%AD%E5%B7%9D%E5%B8%82%E6%97%AD%E5%B1%B1%E5%8B%95%E7%89%A9%E5%9C%92"}
       ]
+    },
+    {
+      "month": 11,
+      "date": "11月23日",
+      "title": "英語とバスケを体験",
+      "text": "「けんスポ！」の催しとして、プロバスケットボール選手を講師に、英語を使いながらバスケットボールを体験するイベントが開かれた。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/329/338/346/d084813.html"}]
+    },
+    {
+      "month": 12,
+      "date": "12月1日",
+      "title": "市役所の駐車場が有料に",
+      "text": "市役所の来庁者用の駐車場が、時間貸しの有料駐車場になった。市役所での手続きなら、窓口でもらえる券で無料になる。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/700/735/740/d084904.html"}],
+      "effect": {"move": -1, "note": "駐車券をもらい忘れた。1マス戻る"}
     },
     {
       "month": 12,
       "date": "12月2日",
       "title": "次の冬まつりの大雪像が発表",
       "text": "2027年2月の第68回旭川冬まつりに向けて、大雪像のデザインが発表された。冬まつりの準備が始まると、旭川の一年がひとまわりする。",
-      "refs": [{ "t": "旭川冬まつり公式サイト", "u": "https://asahikawa-winterfes.jp/" }]
+      "refs": [{"t": "旭川冬まつり公式サイト", "u": "https://asahikawa-winterfes.jp/"}]
+    },
+    {
+      "month": 12,
+      "date": "12月12日",
+      "title": "こどもオペラ「3匹のこぶた」",
+      "text": "大雪クリスタルホールで、0歳から楽しめるこども向けのオペラが上演された。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/event/category-03/d084916.html"}]
+    },
+    {
+      "month": 12,
+      "date": "12月14日発表",
+      "title": "冬のガーデンの予定が発表",
+      "text": "2027年1月から、旭川駅の北側の広場で、天然氷のスケートリンクやイルミネーションを楽しめる「北彩都あさひかわ冬のガーデン」を開くことが発表された。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/event/category-01/d063144.html"}]
+    },
+    {
+      "month": 12,
+      "date": "12月28日・1月12日",
+      "title": "図書館が冬休みの月曜も開館",
+      "text": "子どもが本を読む機会を増やすため、中央図書館が冬休みの間の月曜日（ふだんは休館日）にも開く。",
+      "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/central_library/event/d084264.html"}]
+    },
+    {
+      "kind": "free",
+      "title": "大みそか",
+      "text": "一年おつかれさまでした。今年いちばん印象に残った旭川の出来事は？"
     }
   ]
 }
