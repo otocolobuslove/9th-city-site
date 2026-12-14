@@ -16,8 +16,8 @@
   // 1人で遊ぶときにサイコロを振れる回数。0 になってもゴールしていなければゲームオーバー
   // （振り出しに戻るマスがあるため。止まる回数の中央値は24回ほど）
   const SOLO_ROLLS = 20;
-  // CPU の番になってから、自動でサイコロを振るまでの秒数（そのあいだにボタンを押せばすぐ振る）
-  const CPU_AUTO_SEC = 5;
+  // CPU の番になってから、自動でサイコロを振り始めるまで（ミリ秒）
+  const CPU_START_MS = 600;
   // 盤面の1行のマス数を決めるときの、1マスの最小の幅（px）
   const MIN_CELL_PX = 104;
   // マスの種類。event: 出来事（出典が必須） / holiday: 祝日・季節の話題 / free: 空白マス（ひと休み）
@@ -409,23 +409,20 @@
     const b = $("roll");
     if (st.over) { b.textContent = "おしまい"; b.disabled = true; return; }
     const p = st.players[st.turn];
-    const who = st.players.length > 1 ? `${p.name}が` : "";
-    if (st.rolling) {
-      b.textContent = p.cpu ? `${p.name}のサイコロが転がっています…` : "ストップ！";
-      b.disabled = p.cpu;
-      b.classList.toggle("stop", !p.cpu);
-      return;
-    }
-    b.classList.remove("stop");
-    const left = st.rollsLeft != null ? `（残り${st.rollsLeft}回）` : "";
+    b.classList.toggle("stop", !!st.rolling && !p.cpu);
     if (p.cpu) {
       // CPU の番は、自分のボタンは押せない
-      b.textContent = st.cpuWait != null ? `${p.name}の番（${st.cpuWait}秒後に振ります）` : `${p.name}の番…`;
+      b.textContent = `${p.name}の番`;
       b.disabled = true;
       return;
     }
-    if (st.judge) b.textContent = `${who}${cells[st.judge].line}のサイコロを振る（${facesText(cells[st.judge].faces)}で振り出しに戻る）`;
-    else b.textContent = p.rest ? `${p.name}は1回休み（次へ）` : `${who}サイコロを振る${left}`;
+    if (st.rolling) { b.textContent = "ストップ！"; b.disabled = false; return; }
+    // CPU と対戦するときは「あなたの番」と出す
+    const turn = st.players.length > 1 ? `${p.name}の番：` : "";
+    const left = st.rollsLeft != null ? `（残り${st.rollsLeft}回）` : "";
+    if (st.judge) b.textContent = `${turn}${cells[st.judge].line}のサイコロを振る（${facesText(cells[st.judge].faces)}で振り出しに戻る）`;
+    else if (p.rest) b.textContent = `${p.name}は1回休み（次へ）`;
+    else b.textContent = `${turn}サイコロを振る${left}`;
     b.disabled = st.busy;
   }
 
@@ -565,7 +562,7 @@
   // ===== ゲームの進行 =====
   function stopTimers() {
     if (st?.rolling) clearInterval(st.rolling);
-    if (st?.cpuTimer) clearInterval(st.cpuTimer);
+    if (st?.cpuTimer) clearTimeout(st.cpuTimer);
   }
 
   function newGame(cpu) {
@@ -574,7 +571,7 @@
       players: Array.from({ length: 1 + cpu }, (_, i) => ({ name: PLAYER_NAMES[i], cpu: i > 0, pos: 0, rest: 0 })),
       turn: 0, busy: false, over: false, rolling: null,
       rollsLeft: cpu ? null : SOLO_ROLLS, // 1人のときだけ回数の制限がある
-      cpuTimer: null, cpuWait: null,
+      cpuTimer: null,
       judge: null, // 振り出しに戻るか決めるサイコロを待っているマスの番号
     };
     $("log").textContent = "";
@@ -608,7 +605,7 @@
     }
   }
 
-  // 次の人の番へ。CPU の番になったら、CPU_AUTO_SEC 秒数えてから自動で振る
+  // 次の人の番へ。CPU の番になったら、少し置いて自動で振る
   function nextTurn() {
     st.turn = (st.turn + 1) % st.players.length;
     scheduleCpu();
@@ -617,13 +614,11 @@
   function scheduleCpu() {
     if (!st.players[st.turn].cpu || st.over) return;
     const g = st;
-    st.cpuWait = CPU_AUTO_SEC;
-    st.cpuTimer = setInterval(() => {
+    st.cpuTimer = setTimeout(() => {
       if (st !== g) return;
-      g.cpuWait--;
-      if (g.cpuWait > 0) return renderButton();
+      g.cpuTimer = null;
       onRoll(true);
-    }, 1000);
+    }, CPU_START_MS);
   }
 
   // 1人で遊んで、振れる回数を使い切ったら
@@ -650,7 +645,7 @@
     }
     if (st.busy) return;
     if (st.players[st.turn].cpu && auto !== true) return;
-    if (st.cpuTimer) { clearInterval(st.cpuTimer); st.cpuTimer = null; st.cpuWait = null; }
+    if (st.cpuTimer) { clearTimeout(st.cpuTimer); st.cpuTimer = null; }
     const i = st.turn;
     const p = st.players[i];
     if (p.rest) {

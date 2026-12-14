@@ -88,7 +88,7 @@
   .status {
     display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 12px;
   }
-  .players { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0; padding: 0; }
+  .players { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0 0 12px; padding: 0 0 10px; border-bottom: 1px solid var(--line); }
   .players li { display: flex; align-items: center; gap: 6px; padding: 2px 10px 2px 6px; border-radius: 99px; border: 1px solid transparent; }
   .players li.now { border-color: var(--accent); background: var(--soft); font-weight: bold; }
   .players li small { color: var(--muted); font-weight: normal; }
@@ -284,7 +284,7 @@
         <h2>遊び方</h2>
         <ul class="notes">
           <li>サイコロを振って進み、止まったマスに書かれた<span id="year-a">2026</span>年の旭川市の出来事を振り返ります。マスは「スタート」から月の順に並んでいます（全<span id="count">0</span>マス）。</li>
-          <li>サイコロは「サイコロを振る」ボタン（キーボードの Space・Enter でも可）で転がり始め、もう一度押すと止まります。CPU の番は、5秒たつと自動で振って止まります（そのあいだ自分のボタンは押せません）。</li>
+          <li>サイコロは「サイコロを振る」ボタン（キーボードの Space・Enter でも可）で転がり始め、もう一度押すと止まります。CPU の番は自動で振って止まります。</li>
           <li>青・オレンジのマスには「○マス進む」「1回休み」などの指示があります。指示で動いた先のマスの指示は使いません。</li>
           <li>旭川駅をスタートし、石北本線で市の東の端の桜岡駅へ。そこから市の境界に沿って右回りに一周し、宗谷本線の北永山駅に着いたらゴール（宗谷本線で旭川駅へ帰ります）。途中の富良野線・函館本線の駅のマス（赤い二重の枠）に止まったら、もう一度サイコロを振ります。千代ヶ岡駅（富良野線）では1か2、神居古潭（函館本線）では奇数が出たら、忘れ物や迷子で電車に乗って旭川駅へ戻る「振り出しに戻る」です。</li>
           <li>ピンクのマスは祝日や季節の話題、点線のマスは「ひと休み」（フリートーク）のマスです。</li>
@@ -301,7 +301,6 @@
   <!-- 盤面 -->
   <section id="play" hidden>
     <div class="status">
-      <ul class="players" id="players"></ul>
       <span class="spacer"></span>
       <button type="button" class="ghost" id="to-start">最初の画面へ</button>
     </div>
@@ -309,6 +308,8 @@
     <div class="layout">
     <div class="side">
     <section class="card">
+      <!-- 自分と CPU の今のマス目 -->
+      <ul class="players" id="players" aria-label="今のマス目"></ul>
       <div class="turn">
         <div class="dicebox">
           <div id="die" role="img" aria-label="サイコロ"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
