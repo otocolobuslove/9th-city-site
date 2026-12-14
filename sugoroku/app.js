@@ -13,6 +13,11 @@
   const STEP_MS = 200; // コマが1マス進む間隔（ミリ秒）
   const EFFECT_WAIT_MS = 900; // 止まったマスを見せてから、マスの指示で動き始めるまで（ミリ秒）
   const PLAYER_NAMES = ["あなた", "CPU"]; // 対戦相手の CPU は1人まで
+  // 1人で遊ぶときにサイコロを振れる回数。0 になってもゴールしていなければゲームオーバー
+  // （振り出しに戻るマスがあるため。止まる回数の中央値は24回ほど）
+  const SOLO_ROLLS = 20;
+  // CPU の番になってから、自動でサイコロを振るまでの秒数（そのあいだにボタンを押せばすぐ振る）
+  const CPU_AUTO_SEC = 5;
   // 盤面の1行のマス数を決めるときの、1マスの最小の幅（px）
   const MIN_CELL_PX = 104;
   // マスの種類。event: 出来事（出典が必須） / holiday: 祝日・季節の話題 / free: 空白マス（ひと休み）
@@ -388,7 +393,7 @@
       if (i === st.turn && !st.over) li.className = "now";
       const where = p.pos === 0 ? "スタート" : p.pos >= goal ? "ゴール" : `${p.pos}マス目`;
       const small = document.createElement("small");
-      small.textContent = where + (p.rest ? "・1回休み" : "");
+      small.textContent = where + (p.rest ? "・1回休み" : "") + (st.rollsLeft != null ? `・残り${st.rollsLeft}回` : "");
       li.append(token(i), p.name, small);
       ul.append(li);
     });
@@ -406,7 +411,9 @@
       return;
     }
     b.classList.remove("stop");
-    b.textContent = p.rest ? `${p.name}は1回休み（次へ）` : `${who}サイコロを振る`;
+    const left = st.rollsLeft != null ? `（残り${st.rollsLeft}回）` : "";
+    const wait = p.cpu && st.cpuWait != null ? `（${st.cpuWait}秒後に自動で振ります）` : "";
+    b.textContent = p.rest ? `${p.name}は1回休み（次へ）` : `${who}サイコロを振る${left}${wait}`;
     b.disabled = st.busy;
   }
 
@@ -512,20 +519,37 @@
     return `${idx}マス目「${c.month ? `${c.month}月 ` : ""}${c.title}」`;
   }
 
-  function addLog(i, text) {
+  // idx を渡すと、そのマスの説明を開くボタンを付ける
+  function addLog(i, text, idx) {
     const li = document.createElement("li");
     const who = document.createElement("small");
     who.textContent = `${st.players[i].name}　`;
     li.append(token(i), " ", who, text);
+    if (idx != null && cells[idx]?.title) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "loglink";
+      b.textContent = "説明";
+      b.setAttribute("aria-label", `${idx}マス目の説明を見る`);
+      b.addEventListener("click", () => openDetail(idx));
+      li.append(" ", b);
+    }
     $("log").append(li);
   }
 
   // ===== ゲームの進行 =====
-  function newGame(cpu) {
+  function stopTimers() {
     if (st?.rolling) clearInterval(st.rolling);
+    if (st?.cpuTimer) clearInterval(st.cpuTimer);
+  }
+
+  function newGame(cpu) {
+    stopTimers();
     st = {
       players: Array.from({ length: 1 + cpu }, (_, i) => ({ name: PLAYER_NAMES[i], cpu: i > 0, pos: 0, rest: 0 })),
       turn: 0, busy: false, over: false, rolling: null,
+      rollsLeft: cpu ? null : SOLO_ROLLS, // 1人のときだけ回数の制限がある
+      cpuTimer: null, cpuWait: null,
     };
     $("log").textContent = "";
     $("msg").textContent = "";
@@ -554,8 +578,32 @@
     }
   }
 
+  // 次の人の番へ。CPU の番になったら、CPU_AUTO_SEC 秒数えてから自動で振る
   function nextTurn() {
     st.turn = (st.turn + 1) % st.players.length;
+    if (!st.players[st.turn].cpu || st.over) return;
+    const g = st;
+    st.cpuWait = CPU_AUTO_SEC;
+    st.cpuTimer = setInterval(() => {
+      if (st !== g) return;
+      g.cpuWait--;
+      if (g.cpuWait > 0) return renderButton();
+      onRoll();
+    }, 1000);
+  }
+
+  // 1人で遊んで、振れる回数を使い切ったら
+  function gameOver() {
+    st.over = true;
+    st.busy = false;
+    const p = st.players[0];
+    addLog(0, `${SOLO_ROLLS}回振り終わってゲームオーバー`);
+    $("msg").textContent = "ゲームオーバー";
+    render();
+    $("result-title").textContent = `ゲームオーバー（${p.pos === 0 ? "スタート" : `${p.pos}マス目`}まで。ゴールまであと${goal - p.pos}マス）`;
+    $("ranking").hidden = true;
+    $("result").hidden = false;
+    $("again").focus();
   }
 
   // 1回目の押下：サイコロを転がし始める。2回目の押下（CPU は自動）：止めて、出た目だけ進む
@@ -566,6 +614,7 @@
       return;
     }
     if (st.busy) return;
+    if (st.cpuTimer) { clearInterval(st.cpuTimer); st.cpuTimer = null; st.cpuWait = null; }
     const i = st.turn;
     const p = st.players[i];
     if (p.rest) {
@@ -599,6 +648,7 @@
     $("die").classList.remove("rolling");
     const n = rand6();
     showDie(n);
+    if (st.rollsLeft != null) st.rollsLeft--;
     advance(n);
   }
 
@@ -612,12 +662,16 @@
     await moveBy(g, p, n);
     if (st !== g) return;
 
-    if (p.pos >= goal) return finish(i, `${n} → ゴール！${goalRide()}`);
+    if (p.pos >= goal) return finish(i, `${n} → ゴール！${goalRide()}`, goal);
     const c = cells[p.pos];
-    showEvent(p.pos);
-    addLog(i, `${n} → ${sqLabel(p.pos)}`);
+    // CPU は戻らない・休まない（必ず進むので、そのうち CPU がゴールして終わる）
+    const cpuSkip = p.cpu && (c.effect?.rest || c.effect?.move < 0 || c.role === "back");
+    showEvent(p.pos, cpuSkip ? "（CPU は戻らない・休まないので、この指示は使わない）" : "");
+    addLog(i, `${n} → ${sqLabel(p.pos)}`, p.pos);
 
-    if (c.effect?.rest) {
+    if (cpuSkip) {
+      // 何もしない
+    } else if (c.effect?.rest) {
       p.rest = 1;
     } else if (c.effect?.move) {
       await sleep(EFFECT_WAIT_MS);
@@ -627,11 +681,11 @@
       if (st !== g) return;
       if (p.pos >= goal) {
         showEvent(from, "→ そのままゴール！");
-        return finish(i, `${effectLabel(c.effect)} → ゴール！${goalRide()}`);
+        return finish(i, `${effectLabel(c.effect)} → ゴール！${goalRide()}`, goal);
       }
       const to = sqLabel(p.pos);
       showEvent(from, `→ ${to}へ`);
-      addLog(i, `${effectLabel(c.effect)} → ${to}`);
+      addLog(i, `${effectLabel(c.effect)} → ${to}`, p.pos);
     } else if (c.role === "back") {
       // 振り出しに戻る：電車で旭川駅（スタート）へ
       $("msg").textContent = `${c.line}で旭川駅へ戻る…`;
@@ -644,20 +698,21 @@
       showEvent(from, "→ 旭川駅（スタート）へ戻った");
       addLog(i, `振り出しに戻る（${c.line}で旭川駅へ）`);
     }
-    nextTurn();
     st.busy = false;
+    if (st.rollsLeft === 0) return gameOver();
+    nextTurn();
     render();
   }
 
   // ゴールの駅から旭川駅へ帰る一言
   const goalRide = () => (cells[goal].line ? `（${cells[goal].line}で旭川駅へ）` : "");
 
-  function finish(winner, logText) {
+  function finish(winner, logText, idx) {
     st.over = true;
     st.busy = false;
     const w = st.players[winner];
     w.pos = goal;
-    addLog(winner, logText);
+    addLog(winner, logText, idx);
     $("msg").textContent = `${w.name}がゴール！${goalRide()}`;
     if (cells[goal].title) showEvent(goal);
     render();
@@ -680,7 +735,7 @@
   }
 
   function toStart() {
-    if (st?.rolling) clearInterval(st.rolling);
+    stopTimers();
     st = null;
     $("play").hidden = true;
     $("start").hidden = false;
