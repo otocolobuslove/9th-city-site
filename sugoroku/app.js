@@ -281,7 +281,7 @@
   function effectShort(e) {
     if (!e) return "";
     if (e.rest) return "休";
-    return e.move > 0 ? `+${e.move}` : `−${-e.move}`; // 引く記号は幅が「+」とそろう「−」（U+2212）
+    return e.move > 0 ? `+${e.move}` : `${e.move}`;
   }
 
   function makeTile(idx) {
