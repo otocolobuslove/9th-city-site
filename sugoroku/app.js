@@ -163,7 +163,7 @@
       used.add(k);
       backAt.set(k, r);
     }
-    const stationCell = (r) => ({ kind: "station", role: r.role, line: r.line, title: `${r.line} ${r.station}`, text: r.text, refs: r.refs });
+    const stationCell = (r) => ({ kind: "station", role: r.role, line: r.line, faces: r.faces, title: `${r.line} ${r.station}`, text: r.text, refs: r.refs });
     const cells = [{ start: true }, stationCell(first)];
     let q = 0;
     for (let k = 1; k <= m; k++) cells.push(backAt.has(k) ? stationCell(backAt.get(k)) : squares[q++]);
@@ -212,6 +212,12 @@
     if (e.rest) return "1回休み";
     return e.move > 0 ? `${e.move}マス進む` : `${-e.move}マス戻る`;
   }
+  // 振り出しに戻る目（例：「1か2」「奇数（1・3・5）」）
+  function facesText(faces) {
+    if (String(faces) === "1,3,5") return "奇数";
+    if (String(faces) === "2,4,6") return "偶数";
+    return faces.join("か");
+  }
   // 小さいマス用の短い表示
   function effectShort(e) {
     if (!e) return "";
@@ -256,7 +262,7 @@
       }
       const tt = document.createElement("span"); tt.className = "tt"; tt.textContent = c.title;
       el.append(tt);
-      const label = c.effect ? effectLabel(c.effect) : c.role === "back" ? "振り出しに戻る" : "";
+      const label = c.effect ? effectLabel(c.effect) : c.role === "back" ? `${facesText(c.faces)}で振り出しに戻る` : "";
       if (label) {
         const ef = document.createElement("span"); ef.className = "ef"; ef.textContent = label;
         el.append(ef);
@@ -275,7 +281,8 @@
     if (shape && track && w >= SHAPE_MIN_PX) {
       // 輪郭の外にはみ出すマスの半分も含めて、盤面全体が入れ物の幅と画面の高さに収まる大きさにする
       const k = track.size;
-      const scale = Math.floor(Math.min(w / (1 + k), (window.innerHeight - 72) / (shape.h + k)));
+      const legendH = document.querySelector(".legend")?.offsetHeight || 0; // 盤面の上の凡例の分
+      const scale = Math.floor(Math.min(w / (1 + k), (window.innerHeight - 100 - legendH) / (shape.h + k)));
       const key = `shape:${scale}`;
       if (key === boardKey && !force) return;
       boardKey = key;
@@ -413,7 +420,8 @@
     b.classList.remove("stop");
     const left = st.rollsLeft != null ? `（残り${st.rollsLeft}回）` : "";
     const wait = p.cpu && st.cpuWait != null ? `（${st.cpuWait}秒後に自動で振ります）` : "";
-    b.textContent = p.rest ? `${p.name}は1回休み（次へ）` : `${who}サイコロを振る${left}${wait}`;
+    if (st.judge) b.textContent = `${who}${cells[st.judge].line}のサイコロを振る（${facesText(cells[st.judge].faces)}で振り出しに戻る）${wait}`;
+    else b.textContent = p.rest ? `${p.name}は1回休み（次へ）` : `${who}サイコロを振る${left}${wait}`;
     b.disabled = st.busy;
   }
 
@@ -448,7 +456,7 @@
     if (c.date) head.append(el("span", "ev-date", c.date));
     head.append(el("span", "ev-date", (c.goal ? "ゴール" : `${idx}マス目`) + (c.kind === "holiday" ? "・祝日/季節" : c.kind === "free" ? "・空白マス" : c.kind === "station" ? "・市の境界の駅" : "")));
     box.append(head, el("h3", null, c.title), el("p", null, c.text));
-    const note = c.effect ? `【${effectLabel(c.effect)}】${c.effect.note}` : c.role === "back" ? `【振り出しに戻る】${c.line}で旭川駅（スタート）へ戻る` : "";
+    const note = c.effect ? `【${effectLabel(c.effect)}】${c.effect.note}` : c.role === "back" ? `【振り出しに戻る？】止まったらもう一度サイコロを振り、${facesText(c.faces)}が出たら${c.line}で旭川駅（スタート）へ戻る` : "";
     const ef = [note, extra || ""].filter(Boolean).join(" ");
     if (ef) box.append(el("p", "ev-effect", ef));
     if (c.refs?.length) {
@@ -491,7 +499,7 @@
     const p = document.createElement("span");
     p.textContent = text;
     tip.append(h, p);
-    const label = c.effect ? effectLabel(c.effect) : c.role === "back" ? "振り出しに戻る" : "";
+    const label = c.effect ? effectLabel(c.effect) : c.role === "back" ? `${facesText(c.faces)}が出たら振り出しに戻る` : "";
     if (label) { const e = document.createElement("em"); e.textContent = label; tip.append(e); }
     const more = document.createElement("small"); more.textContent = "押すと詳しく見られます"; tip.append(more);
     tip.hidden = false;
@@ -550,6 +558,7 @@
       turn: 0, busy: false, over: false, rolling: null,
       rollsLeft: cpu ? null : SOLO_ROLLS, // 1人のときだけ回数の制限がある
       cpuTimer: null, cpuWait: null,
+      judge: null, // 振り出しに戻るか決めるサイコロを待っているマスの番号
     };
     $("log").textContent = "";
     $("msg").textContent = "";
@@ -581,6 +590,10 @@
   // 次の人の番へ。CPU の番になったら、CPU_AUTO_SEC 秒数えてから自動で振る
   function nextTurn() {
     st.turn = (st.turn + 1) % st.players.length;
+    scheduleCpu();
+  }
+
+  function scheduleCpu() {
     if (!st.players[st.turn].cpu || st.over) return;
     const g = st;
     st.cpuWait = CPU_AUTO_SEC;
@@ -646,7 +659,14 @@
     st.rolling = null;
     st.busy = true;
     $("die").classList.remove("rolling");
-    const n = rand6();
+    let n = rand6();
+    if (st.judge != null) {
+      // 振り出しに戻るか決めるサイコロ。CPU はイカサマで、必ず戻らない目を出す（回数には数えない）
+      const safe = [1, 2, 3, 4, 5, 6].filter((f) => !cells[st.judge].faces.includes(f));
+      if (st.players[st.turn].cpu && safe.length) n = safe[Math.floor(Math.random() * safe.length)];
+      showDie(n);
+      return judgeBack(n);
+    }
     showDie(n);
     if (st.rollsLeft != null) st.rollsLeft--;
     advance(n);
@@ -664,14 +684,10 @@
 
     if (p.pos >= goal) return finish(i, `${n} → ゴール！${goalRide()}`, goal);
     const c = cells[p.pos];
-    // CPU は戻らない・休まない（必ず進むので、そのうち CPU がゴールして終わる）
-    const cpuSkip = p.cpu && (c.effect?.rest || c.effect?.move < 0 || c.role === "back");
-    showEvent(p.pos, cpuSkip ? "（CPU は戻らない・休まないので、この指示は使わない）" : "");
+    showEvent(p.pos);
     addLog(i, `${n} → ${sqLabel(p.pos)}`, p.pos);
 
-    if (cpuSkip) {
-      // 何もしない
-    } else if (c.effect?.rest) {
+    if (c.effect?.rest) {
       p.rest = 1;
     } else if (c.effect?.move) {
       await sleep(EFFECT_WAIT_MS);
@@ -687,21 +703,48 @@
       showEvent(from, `→ ${to}へ`);
       addLog(i, `${effectLabel(c.effect)} → ${to}`, p.pos);
     } else if (c.role === "back") {
-      // 振り出しに戻る：電車で旭川駅（スタート）へ
-      $("msg").textContent = `${c.line}で旭川駅へ戻る…`;
-      await sleep(EFFECT_WAIT_MS);
-      if (st !== g) return;
-      const from = p.pos;
-      p.pos = 0;
+      // 振り出しに戻るか、同じ人がもう一度サイコロを振って決める
+      st.judge = p.pos;
+      st.busy = false;
+      $("msg").textContent = `もう一度サイコロを振って、${facesText(c.faces)}が出たら振り出しに戻る…`;
+      scheduleCpu();
       render();
-      follow(0);
-      showEvent(from, "→ 旭川駅（スタート）へ戻った");
-      addLog(i, `振り出しに戻る（${c.line}で旭川駅へ）`);
+      return;
     }
+    endTurn();
+  }
+
+  function endTurn() {
     st.busy = false;
     if (st.rollsLeft === 0) return gameOver();
     nextTurn();
     render();
+  }
+
+  // 振り出しに戻るかを決めるサイコロの結果
+  async function judgeBack(n) {
+    const g = st;
+    const i = g.turn;
+    const p = g.players[i];
+    const idx = g.judge;
+    const c = cells[idx];
+    g.judge = null;
+    renderButton();
+    if (c.faces.includes(n)) {
+      $("msg").textContent = `${n} が出た…${c.line}で旭川駅へ戻る`;
+      await sleep(EFFECT_WAIT_MS);
+      if (st !== g) return;
+      p.pos = 0;
+      render();
+      follow(0);
+      showEvent(idx, `→ ${n} が出て、旭川駅（スタート）へ戻った`);
+      addLog(i, `${n} → 振り出しに戻る（${c.line}で旭川駅へ）`, idx);
+    } else {
+      $("msg").textContent = `${n} が出た！ セーフ`;
+      showEvent(idx, `→ ${n} が出てセーフ`);
+      addLog(i, `${n} → セーフ（戻らない）`, idx);
+    }
+    endTurn();
   }
 
   // ゴールの駅から旭川駅へ帰る一言

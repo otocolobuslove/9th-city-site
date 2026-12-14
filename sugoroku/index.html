@@ -139,12 +139,13 @@
   .sq.goal .tt { display: block; font-size: .7rem; margin-top: 2px; }
   /* マスが小さいときは、番号と指示（+2 / -1 / 休 / 駅 / 戻）だけにする（詳しくはダイジェストとポップアップで） */
   #board.mini .sq .tt, #board.mini .sq .ef, #board.mini .sq .mo { display: none; }
-  #board.mini .sq .es { display: block; font-size: 1rem; font-weight: bold; line-height: 1.1; }
+  #board.mini .sq .es { display: block; font-size: clamp(.55rem, calc(var(--cell) * .2), .8rem); font-weight: bold; line-height: 1.1; white-space: nowrap; }
   #board.mini .sq.fwd .es { color: var(--go); }
   #board.mini .sq.back .es, #board.mini .sq.rest .es { color: var(--warn); }
   #board.mini .sq.tostart .es { color: var(--danger); }
   #board.mini .sq.goal .tt { display: none; }
-  #board.mini .sq .no { font-size: .75rem; }
+  #board.mini .sq .no { font-size: clamp(.55rem, calc(var(--cell) * .19), .75rem); }
+  #board.mini .sq { padding: 2px 3px; }
   #board.mini .sq.start .big, #board.mini .sq.goal .big { display: none; }
   #board.mini .sq.start .small, #board.mini .sq.goal .small { display: block; font-size: 1.1rem; }
   #board.mini .sq.fwd, #board.mini .sq.back, #board.mini .sq.rest { border-width: 3px; }
@@ -184,6 +185,17 @@
   .sq.holiday { background: var(--hol-bg); }
   .sq.holiday .mo { background: var(--hol); color: var(--paper); }
   .sq.free { border-style: dashed; background: transparent; }
+
+  /* 凡例 */
+  .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 12px; padding: 0; font-size: .8rem; color: var(--muted); }
+  .legend li { display: flex; align-items: center; gap: 6px; }
+  .legend .sw { display: inline-grid; place-items: center; width: 26px; height: 22px; border-radius: 5px; border: 2px solid var(--line); background: var(--paper); font-size: .7rem; font-weight: bold; color: var(--text); }
+  .legend .sw-fwd { border-color: var(--go); background: var(--go-bg); color: var(--go); }
+  .legend .sw-back { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+  .legend .sw-hol { background: var(--hol-bg); }
+  .legend .sw-free { border-style: dashed; background: transparent; }
+  .legend .sw-st { border-style: double; border-width: 4px; color: var(--title); }
+  .legend .sw-tostart { border-style: double; border-width: 4px; border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
   .sq.free .tt { color: var(--muted); }
   .sq.start, .sq.goal { display: grid; place-items: center; text-align: center; font-size: 1rem; font-weight: bold; background: var(--soft); color: var(--title); }
   .sq.goal { border-color: var(--accent); }
@@ -265,11 +277,11 @@
           <li>サイコロを振って進み、止まったマスに書かれた<span id="year-a">2026</span>年の旭川市の出来事を振り返ります。マスは「スタート」から月の順に並んでいます（全<span id="count">0</span>マス）。</li>
           <li>サイコロは「サイコロを振る」ボタン（キーボードの Space・Enter でも可）で転がり始め、もう一度押すと止まります。CPU の番は、5秒たつと自動で振って止まります（その前にボタンを押せばすぐ振ります）。</li>
           <li>青・オレンジのマスには「○マス進む」「1回休み」などの指示があります。指示で動いた先のマスの指示は使いません。</li>
-          <li>旭川駅をスタートし、石北本線で市の東の端の桜岡駅へ。そこから市の境界に沿って右回りに一周し、宗谷本線の北永山駅に着いたらゴール（宗谷本線で旭川駅へ帰ります）。途中の富良野線・函館本線の駅のマス（赤い二重の枠）に止まると、忘れ物や迷子で電車に乗って旭川駅へ戻る「振り出しに戻る」です。</li>
+          <li>旭川駅をスタートし、石北本線で市の東の端の桜岡駅へ。そこから市の境界に沿って右回りに一周し、宗谷本線の北永山駅に着いたらゴール（宗谷本線で旭川駅へ帰ります）。途中の富良野線・函館本線の駅のマス（赤い二重の枠）に止まったら、もう一度サイコロを振ります。千代ヶ岡駅（富良野線）では1か2、神居古潭（函館本線）では奇数が出たら、忘れ物や迷子で電車に乗って旭川駅へ戻る「振り出しに戻る」です。</li>
           <li>ピンクのマスは祝日や季節の話題、点線のマスは「ひと休み」（フリートーク）のマスです。</li>
           <li>ゴールにぴったり止まらなくても、ゴールを越えたらゴールです。</li>
           <li>1人で遊ぶときは、サイコロを振れるのは20回までです。20回振ってもゴールできなければゲームオーバーです。</li>
-          <li>CPU と対戦するときは、先にゴールしたほうの勝ちです。CPU は「戻る」「1回休み」「振り出しに戻る」の指示を使わず、必ず進みます。</li>
+          <li>CPU と対戦するときは、先にゴールしたほうの勝ちです。</li>
           <li>マスにマウスを乗せると出来事のダイジェストが、マスを押す（キーボードでは Tab で選んで Enter）と詳しい説明と出典が見られます。止まっていないマスも見られます。「止まったマス」の一覧の「説明」からも見られます。</li>
           <li>各マスの出来事には、出典（市の発表や報道など）へのリンクを付けています。</li>
         </ul>
@@ -314,6 +326,15 @@
     </div>
 
     <div>
+    <ul class="legend" aria-label="マスの見かた">
+      <li><span class="sw sw-fwd">+2</span>進む</li>
+      <li><span class="sw sw-back">-1</span>戻る</li>
+      <li><span class="sw sw-back">休</span>1回休み</li>
+      <li><span class="sw sw-hol"></span>祝日・季節の話題</li>
+      <li><span class="sw sw-free"></span>ひと休み（フリートーク）</li>
+      <li><span class="sw sw-st">駅</span>1マス目（桜岡駅）・ゴール（北永山駅）</li>
+      <li><span class="sw sw-tostart">戻</span>サイコロしだいで振り出しに戻る</li>
+    </ul>
     <div id="board" aria-label="すごろくの盤面"></div>
 
     <section class="card">
