@@ -146,6 +146,10 @@
   #board.mini .sq.goal .tt { display: none; }
   #board.mini .sq .no { font-size: clamp(.55rem, calc(var(--cell) * .19), .75rem); }
   #board.mini .sq { padding: 2px 3px; }
+  /* 指示のあるマスと駅のマスは、番号を出さず記号（+2 / -1 / 休 / 戻 / 駅）だけを真ん中に大きめに出す */
+  #board.mini .sq.fwd, #board.mini .sq.back, #board.mini .sq.rest, #board.mini .sq.station { display: grid; place-items: center; padding: 0; }
+  #board.mini .sq.fwd .no, #board.mini .sq.back .no, #board.mini .sq.rest .no, #board.mini .sq.station .no { display: none; }
+  #board.mini .sq.fwd .es, #board.mini .sq.back .es, #board.mini .sq.rest .es, #board.mini .sq.station .es { font-size: clamp(.6rem, calc(var(--cell) * .26), .95rem); }
   #board.mini .sq.start .big, #board.mini .sq.goal .big { display: none; }
   #board.mini .sq.start .small, #board.mini .sq.goal .small { display: block; font-size: 1.1rem; }
   #board.mini .sq.fwd, #board.mini .sq.back, #board.mini .sq.rest { border-width: 3px; }
@@ -280,7 +284,7 @@
           <li>旭川駅をスタートし、石北本線で市の東の端の桜岡駅へ。そこから市の境界に沿って右回りに一周し、宗谷本線の北永山駅に着いたらゴール（宗谷本線で旭川駅へ帰ります）。途中の富良野線・函館本線の駅のマス（赤い二重の枠）に止まったら、もう一度サイコロを振ります。千代ヶ岡駅（富良野線）では1か2、神居古潭（函館本線）では奇数が出たら、忘れ物や迷子で電車に乗って旭川駅へ戻る「振り出しに戻る」です。</li>
           <li>ピンクのマスは祝日や季節の話題、点線のマスは「ひと休み」（フリートーク）のマスです。</li>
           <li>ゴールにぴったり止まらなくても、ゴールを越えたらゴールです。</li>
-          <li>1人で遊ぶときは、サイコロを振れるのは20回までです。20回振ってもゴールできなければゲームオーバーです。</li>
+          <li>1人で遊ぶときは、サイコロを振れるのは20回までです（1回休みも1回に数えます）。20回振ってもゴールできなければゲームオーバーです。</li>
           <li>CPU と対戦するときは、先にゴールしたほうの勝ちです。</li>
           <li>マスにマウスを乗せると出来事のダイジェストが、マスを押す（キーボードでは Tab で選んで Enter）と詳しい説明と出典が見られます。止まっていないマスも見られます。「止まったマス」の一覧の「説明」からも見られます。</li>
           <li>各マスの出来事には、出典（市の発表や報道など）へのリンクを付けています。</li>

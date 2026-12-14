@@ -163,7 +163,7 @@
       used.add(k);
       backAt.set(k, r);
     }
-    const stationCell = (r) => ({ kind: "station", role: r.role, line: r.line, faces: r.faces, title: `${r.line} ${r.station}`, text: r.text, refs: r.refs });
+    const stationCell = (r) => ({ kind: "station", role: r.role, line: r.line, faces: r.faces, ask: r.ask, safe: r.safe, out: r.out, title: `${r.line} ${r.station}`, text: r.text, refs: r.refs });
     const cells = [{ start: true }, stationCell(first)];
     let q = 0;
     for (let k = 1; k <= m; k++) cells.push(backAt.has(k) ? stationCell(backAt.get(k)) : squares[q++]);
@@ -631,11 +631,12 @@
     const i = st.turn;
     const p = st.players[i];
     if (p.rest) {
+      // 1回休み。1人で遊ぶときは、休んだ番もサイコロ1回分として数える
       p.rest--;
+      if (st.rollsLeft != null) st.rollsLeft--;
       $("msg").textContent = `${p.name}は1回休み。`;
       addLog(i, "1回休み");
-      nextTurn();
-      render();
+      endTurn();
       return;
     }
     const g = st;
@@ -706,7 +707,8 @@
       // 振り出しに戻るか、同じ人がもう一度サイコロを振って決める
       st.judge = p.pos;
       st.busy = false;
-      $("msg").textContent = `もう一度サイコロを振って、${facesText(c.faces)}が出たら振り出しに戻る…`;
+      $("msg").textContent = `「${c.ask}」 もう一度サイコロを振って、${facesText(c.faces)}が出たら振り出しに戻る`;
+      showEvent(p.pos, `「${c.ask}」`);
       scheduleCpu();
       render();
       return;
@@ -731,17 +733,17 @@
     g.judge = null;
     renderButton();
     if (c.faces.includes(n)) {
-      $("msg").textContent = `${n} が出た…${c.line}で旭川駅へ戻る`;
+      $("msg").textContent = `${n} が出た…「${c.out}」`;
       await sleep(EFFECT_WAIT_MS);
       if (st !== g) return;
       p.pos = 0;
       render();
       follow(0);
-      showEvent(idx, `→ ${n} が出て、旭川駅（スタート）へ戻った`);
+      showEvent(idx, `→ ${n} が出た。「${c.out}」 旭川駅（スタート）へ戻った`);
       addLog(i, `${n} → 振り出しに戻る（${c.line}で旭川駅へ）`, idx);
     } else {
-      $("msg").textContent = `${n} が出た！ セーフ`;
-      showEvent(idx, `→ ${n} が出てセーフ`);
+      $("msg").textContent = `${n} が出た！「${c.safe}」`;
+      showEvent(idx, `→ ${n} が出た。「${c.safe}」`);
       addLog(i, `${n} → セーフ（戻らない）`, idx);
     }
     endTurn();
