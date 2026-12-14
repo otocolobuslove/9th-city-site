@@ -483,12 +483,15 @@
       return;
     }
     if (st.rolling) { b.textContent = "ストップ！"; b.disabled = false; return; }
-    // CPU と対戦するときは「あなたの番」と出す
-    const turn = st.players.length > 1 ? `${p.name}の番：` : "";
-    const left = st.rollsLeft != null ? `（残り${st.rollsLeft}回）` : "";
-    if (st.judge) b.textContent = `${turn}${cells[st.judge].line}のサイコロを振る（${facesText(cells[st.judge].faces)}で振り出しに戻る）`;
-    else if (p.rest) b.textContent = `${p.name}は1回休み（次へ）`;
-    else b.textContent = `${turn}サイコロを振る${left}`;
+    if (st.players.length > 1) {
+      // CPU と対戦するときは「あなたの番」だけ（長いと折り返すため。振り出しに戻る判定の説明はメッセージに出す）
+      b.textContent = `${p.name}の番`;
+    } else {
+      const left = st.rollsLeft != null ? `（残り${st.rollsLeft}回）` : "";
+      if (st.judge) b.textContent = `${cells[st.judge].line}のサイコロを振る（${facesText(cells[st.judge].faces)}で振り出しに戻る）`;
+      else if (p.rest) b.textContent = `${p.name}は1回休み（次へ）`;
+      else b.textContent = `サイコロを振る${left}`;
+    }
     b.disabled = st.busy;
   }
 
@@ -674,8 +677,16 @@
   }
 
   // 次の人の番へ。CPU の番になったら、少し置いて自動で振る
+  // CPU と対戦していて自分が1回休みのときは、押さなくても休みを済ませて、そのまま CPU が続けて振る
   function nextTurn() {
     st.turn = (st.turn + 1) % st.players.length;
+    const p = st.players[st.turn];
+    if (st.players.length > 1 && !p.cpu && p.rest) {
+      p.rest--;
+      say(`${p.name}は1回休み。`, st.turn);
+      addLog(st.turn, "1回休み");
+      st.turn = (st.turn + 1) % st.players.length;
+    }
     scheduleCpu();
   }
 
