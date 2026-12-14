@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>旭川市 振り返りすごろく</title>
+<meta name="description" content="サイコロを振って、止まったマスに書かれた旭川市の一年の出来事を振り返るすごろくです。1人で、またはCPUと対戦して遊べます。">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+  /* 正月らしい配色：生成りの和紙・朱・金、松（進む）・橙（戻る・休み）・梅（祝日） */
+  :root {
+    --page: #f7f0e1;
+    --pat: rgba(184, 137, 43, .13); /* 背景の七宝模様 */
+    --paper: #fffdf7;
+    --text: #2b1d16;
+    --muted: #6e5a4c;
+    --title: #9e1f24;
+    --accent: #b7282e;
+    --accent-ink: #fffdf7;
+    --gold: #b8892b;
+    --soft: #fbeedd;
+    --soft-2: #fdf6ea;
+    --line: #e0caa3;
+    --warn: #b0550a;
+    --warn-bg: #fff0dc;
+    --go: #2e7148;
+    --go-bg: #e7f3e9;
+    --danger: #8e1b3a;
+    --danger-bg: #f9e3ea;
+    --hol: #c2447a; --hol-bg: #fcebf2;
+    /* コマの色（あなた・CPU） */
+    --p0: #d1302f; --p1: #2b5fb8; --p2: #e0a100; --p3: #7b4fc9;
+  }
+  @media (prefers-color-scheme: dark) {
+    /* 漆と金 */
+    :root {
+      --page: #170c0c; --pat: rgba(230, 195, 106, .07); --paper: #241414; --text: #f3e8d8; --muted: #c2ab95; --title: #e8c46a;
+      --accent: #e0a940; --accent-ink: #1d0f0f; --gold: #d9b25a; --soft: #34201a; --soft-2: #2b1916;
+      --line: #5a3d2a; --warn: #f2b26b; --warn-bg: #3a2814; --go: #8fd3a6; --go-bg: #173025;
+      --danger: #ff8fa6; --danger-bg: #3d1724; --hol: #f28cb1; --hol-bg: #3a1a2a;
+      --p0: #ff6b6b; --p1: #7aa8ff; --p2: #ffd04d; --p3: #b89aff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--text);
+    /* 七宝つなぎ（円を半分ずつ重ねた模様）と、上端の紅白の帯 */
+    background-color: var(--page);
+    background-image:
+      radial-gradient(circle, transparent 58%, var(--pat) 59%, var(--pat) 63%, transparent 64%),
+      radial-gradient(circle, transparent 58%, var(--pat) 59%, var(--pat) 63%, transparent 64%);
+    background-size: 44px 44px;
+    background-position: 0 0, 22px 22px;
+    border-top: 8px solid var(--accent);
+    box-shadow: inset 0 4px 0 var(--paper), inset 0 7px 0 var(--gold);
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    line-height: 1.7;
+  }
+  main { max-width: 1680px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1, h2, h3 { font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "BIZ UDPMincho", "MS PMincho", serif; }
+  h1 {
+    font-size: 2rem; margin: 8px 0 20px; text-align: center; color: var(--title); letter-spacing: .08em;
+    display: flex; align-items: center; justify-content: center; gap: 16px;
+  }
+  /* 見出しの左右の金の飾り線 */
+  h1::before, h1::after { content: ""; flex: 0 1 120px; height: 6px; border-top: 2px solid var(--gold); border-bottom: 2px solid var(--gold); }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; color: var(--title); }
+  .card {
+    background: var(--paper); border: 1px solid var(--gold); border-radius: 12px;
+    padding: 18px 20px; margin: 0 0 16px;
+    box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--line), 0 2px 10px rgba(80, 40, 10, .08);
+  }
+  button {
+    font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink); padding: 10px 22px; font-weight: bold;
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18), 0 0 0 2px var(--gold);
+  }
+  button.ghost { box-shadow: none; }
+  button.ghost { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .55; cursor: default; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
+  a { color: var(--accent); }
+  .center { text-align: center; }
+  .notes { margin: 0; padding-left: 1.3em; font-size: .9rem; color: var(--muted); }
+  .notes li { margin: 2px 0; }
+  .warn { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 12px; margin: 8px 0 0; }
+  [hidden] { display: none !important; }
+
+  /* コマ（自作の図形） */
+  .tok {
+    display: inline-block; width: 18px; height: 18px; flex: none; vertical-align: -3px;
+    background: var(--c); border: 2px solid var(--paper); box-shadow: 0 0 0 1px var(--c);
+  }
+  .tok.s0 { border-radius: 50%; }
+  .tok.s1 { clip-path: polygon(50% 0, 100% 100%, 0 100%); border: 0; box-shadow: none; }
+  .tok.s2 { border-radius: 3px; }
+  .tok.s3 { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); border: 0; box-shadow: none; }
+
+  /* スタート画面 */
+  .modes { display: grid; gap: 8px; margin: 0 0 14px; }
+  label.mode {
+    display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--soft-2); cursor: pointer;
+  }
+  label.mode:has(input:checked) { border-color: var(--accent); background: var(--soft); }
+  label.mode input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+  label.mode small { color: var(--muted); }
+
+  /* 盤面 */
+  .status {
+    display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 12px;
+  }
+  .players { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0 0 12px; padding: 0 0 10px; border-bottom: 1px solid var(--line); }
+  .players li { display: flex; align-items: center; gap: 6px; padding: 2px 10px 2px 6px; border-radius: 99px; border: 1px solid transparent; }
+  .players li.now { border-color: var(--accent); background: var(--soft); font-weight: bold; }
+  .players li small { color: var(--muted); font-weight: normal; }
+  .status .spacer { flex: 1; }
+  .status button { padding: 6px 12px; font-size: .85rem; font-weight: normal; }
+
+  /* 広い画面では、盤面の右にサイコロと出来事を固定する */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+  .side { grid-column: 2; grid-row: 1; position: sticky; top: 12px; display: grid; gap: 0; max-height: calc(100vh - 24px); overflow: auto; }
+  .side .turn { grid-template-columns: 1fr; }
+  .side .dicebox { grid-template-columns: auto 1fr; align-items: center; min-width: 0; }
+  .side .dicebox .keyhint { grid-column: 1 / -1; }
+  @media (max-width: 999px) {
+    .layout { grid-template-columns: 1fr; }
+    .side { grid-column: auto; grid-row: auto; position: static; max-height: none; }
+  }
+  #board { margin: 0 0 16px; }
+  #board.grid { display: grid; gap: 6px; }
+  .sq[role=button] { cursor: pointer; }
+  .sq[role=button]:hover { border-color: var(--accent); }
+  .sq[role=button]:focus-visible { outline: 3px solid var(--warn); outline-offset: 1px; }
+  .sq .small { display: none; }
+
+  /* 市の形の盤面 */
+  #board.shape { position: relative; margin: 0 auto 16px; }
+  #board.shape svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  #board.shape .outline { fill: var(--soft); stroke: var(--gold); stroke-width: 4; stroke-linejoin: round; }
+  #board.shape .route { fill: none; stroke: var(--line); stroke-width: calc(var(--cell) * 0.3); stroke-linejoin: round; stroke-linecap: round; }
+  #board.shape .rail-bed { stroke: var(--muted); stroke-width: 6; stroke-linecap: round; }
+  #board.shape .rail-tie { stroke: var(--paper); stroke-width: 3; stroke-dasharray: 8 8; }
+  #board.shape .rail-name { fill: var(--muted); font-size: 12px; font-weight: bold; paint-order: stroke; stroke: var(--soft); stroke-width: 4px; }
+  #board.shape .station-name { fill: var(--title); font-size: 13px; font-weight: bold; paint-order: stroke; stroke: var(--soft); stroke-width: 4px; }
+  #board.shape .sq { position: absolute; min-height: 0; padding: 3px 4px; border-radius: 8px; overflow: hidden; font-size: .68rem; line-height: 1.25; }
+  #board.shape .sq .tt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  #board.shape .sq .no { font-size: .62rem; }
+  #board.shape .sq .mo { margin-left: 2px; padding: 0 4px; font-size: .6rem; }
+  #board.shape .sq .ef { font-size: .6rem; margin-top: 0; }
+  #board.shape .sq .toks { left: 3px; bottom: 3px; gap: 2px; }
+  #board.shape .tok { width: 14px; height: 14px; }
+  #board.shape .sq.start, #board.shape .sq.goal { font-size: .8rem; padding: 2px; }
+  /* 指示の短い表示（+2 / -1 / 休）と駅のしるし。ふつうの大きさのマスでは、指示は下の文で出すので短い表示は出さない */
+  .sq .es { display: none; }
+  /* 市の境界の駅のマス（1マス目・振り出しに戻る・ゴール） */
+  .sq.station { border-style: double; border-width: 4px; }
+  .sq.station .tt { color: var(--title); }
+  .sq.tostart { border-color: var(--danger); background: var(--danger-bg); }
+  .sq.tostart .ef { color: var(--danger); }
+  .sq.goal .tt { display: block; font-size: .7rem; margin-top: 2px; }
+  /* マスが小さいときは、番号と指示（+2 / -1 / 休 / 駅 / 戻）だけにする（詳しくはダイジェストとポップアップで） */
+  #board.mini .sq .tt, #board.mini .sq .ef, #board.mini .sq .mo { display: none; }
+  #board.mini .sq .es { display: block; font-size: clamp(.55rem, calc(var(--cell) * .2), .8rem); font-weight: bold; line-height: 1; white-space: nowrap; }
+  #board.mini .sq.fwd .es { color: var(--go); }
+  #board.mini .sq.back .es, #board.mini .sq.rest .es { color: var(--warn); }
+  #board.mini .sq.tostart .es { color: var(--danger); }
+  #board.mini .sq.goal .tt { display: none; }
+  #board.mini .sq .no { font-size: clamp(.55rem, calc(var(--cell) * .22), .8rem); line-height: 1; }
+  /* 小さいマスは、番号や記号をどれもマスの真ん中に置く（行の高さは 1 にして、上下のずれをなくす） */
+  #board.mini .sq { display: grid; place-items: center; padding: 0; line-height: 1; }
+  /* 指示のあるマスと駅のマスは、番号を出さず記号（+2 / -1 / 休 / 戻 / 駅）だけを真ん中に大きめに出す */
+  #board.mini .sq.fwd .no, #board.mini .sq.back .no, #board.mini .sq.rest .no, #board.mini .sq.station .no { display: none; }
+  #board.mini .sq.fwd .es, #board.mini .sq.back .es, #board.mini .sq.rest .es, #board.mini .sq.station .es { font-size: clamp(.6rem, calc(var(--cell) * .26), .95rem); }
+  #board.mini .sq.start .big, #board.mini .sq.goal .big { display: none; }
+  #board.mini .sq.start .small, #board.mini .sq.goal .small { display: block; font-size: 1.1rem; line-height: 1; }
+  #board.mini .sq.fwd, #board.mini .sq.back, #board.mini .sq.rest { border-width: 3px; }
+  #board.mini .sq.fwd { border-color: var(--go); }
+  #board.mini .sq.back, #board.mini .sq.rest { border-color: var(--warn); }
+  #board.mini .sq.station { border-width: 4px; }
+
+  /* ダイジェストとポップアップ */
+  #tip {
+    position: fixed; z-index: 20; max-width: 300px; padding: 8px 12px; border-radius: 8px; pointer-events: none;
+    background: var(--text); color: var(--page); font-size: .85rem; line-height: 1.5; box-shadow: 0 4px 16px rgba(0,0,0,.25);
+    display: grid; gap: 2px;
+  }
+  #tip[hidden] { display: none; }
+  #tip em { font-style: normal; font-weight: bold; color: var(--warn-bg); }
+  #tip small { opacity: .75; }
+  #sqdlg {
+    max-width: min(560px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 12px; padding: 20px;
+    background: var(--paper); color: var(--text);
+  }
+  #sqdlg::backdrop { background: rgba(0,0,0,.45); }
+  .credit { font-size: .75rem; color: var(--muted); margin: 0; }
+  .row { display: grid; grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); gap: 6px; }
+  .sq {
+    position: relative; min-height: 86px; padding: 6px 8px 26px; border-radius: 10px;
+    background: var(--paper); border: 2px solid var(--line); font-size: .8rem; line-height: 1.35;
+    transition: border-color .15s, background .15s;
+  }
+  .sq .no { color: var(--muted); font-size: .7rem; font-variant-numeric: tabular-nums; }
+  .sq .mo { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 99px; background: var(--soft); color: var(--title); font-size: .7rem; font-weight: bold; }
+  .sq .tt { display: block; margin-top: 2px; font-weight: bold; overflow-wrap: anywhere; }
+  .sq .ef { display: block; margin-top: 2px; font-size: .7rem; font-weight: bold; }
+  .sq.fwd { background: var(--go-bg); }
+  .sq.fwd .ef { color: var(--go); }
+  .sq.back, .sq.rest { background: var(--warn-bg); }
+  .sq.back .ef, .sq.rest .ef { color: var(--warn); }
+  .sq.holiday { background: var(--hol-bg); }
+  .sq.holiday .mo { background: var(--hol); color: var(--paper); }
+  .sq.free { border-style: dashed; background: transparent; }
+
+  /* 凡例 */
+  .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 12px; padding: 0; font-size: .8rem; color: var(--muted); }
+  .legend li { display: flex; align-items: center; gap: 6px; }
+  .legend .sw { display: inline-grid; place-items: center; width: 28px; height: 24px; border-radius: 5px; border: 2px solid var(--line); background: var(--paper); font-size: .7rem; font-weight: bold; line-height: 1; color: var(--text); }
+  .legend .sw-fwd { border-color: var(--go); background: var(--go-bg); color: var(--go); }
+  .legend .sw-back { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+  .legend .sw-hol { background: var(--hol-bg); }
+  .legend .sw-free { border-style: dashed; background: transparent; }
+  .legend .sw-st { border-style: double; border-width: 4px; color: var(--title); }
+  .legend .sw-tostart { border-style: double; border-width: 4px; border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+  .sq.free .tt { color: var(--muted); }
+  .sq.start, .sq.goal { display: grid; place-items: center; text-align: center; font-size: 1rem; font-weight: bold; background: var(--soft); color: var(--title); }
+  .sq.goal { border-color: var(--accent); }
+  .sq.cur { border-color: var(--accent); box-shadow: 0 0 0 3px var(--soft); }
+  .sq.landed { border-color: var(--warn); background: var(--warn-bg); }
+  .sq .toks { position: absolute; left: 6px; bottom: 5px; display: flex; gap: 3px; }
+  .sq.empty { visibility: hidden; }
+  /* 進む向きの矢印（行の端で折り返す） */
+  .sq .arrow { position: absolute; right: 6px; bottom: 3px; color: var(--muted); font-size: .7rem; }
+
+  /* サイコロと出来事 */
+  .turn { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; }
+  .dicebox { display: grid; justify-items: center; gap: 10px; min-width: 190px; }
+  .die {
+    width: 84px; height: 84px; border-radius: 16px; background: var(--paper); border: 3px solid var(--text);
+    display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 10px; gap: 2px;
+  }
+  .die i { width: 14px; height: 14px; border-radius: 50%; place-self: center; background: transparent; }
+  .die i.on { background: var(--text); }
+  .die.one i.on { background: var(--p0); width: 18px; height: 18px; }
+  .die.rolling { animation: shake .12s linear infinite; }
+  @keyframes shake { 0% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } 100% { transform: rotate(-8deg); } }
+  #roll { font-size: 1.1rem; padding: 12px 20px; width: 100%; }
+  #roll.stop { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .keyhint { font-size: .8rem; color: var(--muted); margin: 0; text-align: center; }
+  #msg { font-weight: bold; margin: 0 0 6px; min-height: 1.7em; }
+  .detail .ev-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin: 0 0 4px; }
+  .detail .ev-month { font-size: 1.4rem; font-weight: bold; color: var(--accent); }
+  .detail .ev-date { color: var(--muted); }
+  .detail h3 { margin: 0 0 6px; font-size: 1.4rem; line-height: 1.4; }
+  .detail p { margin: 0 0 6px; }
+  .detail .ev-effect, .detail .ev-rail { font-weight: bold; }
+  .detail .ev-refs { font-size: .85rem; color: var(--muted); margin: 0; padding-left: 1.2em; }
+  #event-empty, #event-cpu-empty { color: var(--muted); margin: 0; }
+  .cpu-card { font-size: .92rem; }
+  .cpu-head { display: flex; align-items: center; gap: 8px; font-size: 1rem; margin: 0 0 6px; }
+  .cpu-head .tok { position: static; }
+  .cpu-head small { color: var(--muted); font-weight: normal; font-size: .85rem; }
+  .cpu-head.now { color: var(--accent); }
+  .cpu-turn { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; }
+  .die.small-die { width: 52px; height: 52px; border-radius: 10px; padding: 6px; border-width: 2px; flex: none; }
+  .die.small-die i { width: 9px; height: 9px; }
+  .die.small-die.one i.on { width: 12px; height: 12px; }
+  #msg-cpu { font-weight: bold; margin: 0; }
+  .sq.landed-cpu { box-shadow: inset 0 0 0 3px var(--p1); }
+
+  #log { margin: 0; padding-left: 2.2em; font-size: .9rem; }
+  #log li { padding: 2px 0; }
+  #log li small { color: var(--muted); }
+  .loglink { padding: 0 8px; min-height: 0; font-size: .75rem; border-radius: 99px; }
+
+  #result h2 { font-size: 1.3rem; }
+  #ranking { margin: 0 0 12px; padding-left: 2em; font-size: 1.1rem; }
+  #ranking li { padding: 2px 0; }
+  .result-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .die.rolling { animation: none; }
+  }
+  @media (max-width: 640px) {
+    .turn { grid-template-columns: 1fr; }
+    .dicebox { grid-template-columns: auto 1fr; align-items: center; min-width: 0; }
+    .dicebox .keyhint { grid-column: 1 / -1; }
+    .sq { min-height: 80px; font-size: .75rem; }
+    .card { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <!-- スタート画面 -->
+  <section id="start">
+    <h1 id="title">旭川市 振り返りすごろく</h1>
+    <p id="loading" class="center">読み込み中…</p>
+    <noscript><p class="warn">このページは JavaScript を使います。</p></noscript>
+    <p class="warn" id="load-error" hidden></p>
+    <div id="start-form" hidden>
+      <section class="card">
+        <h2>遊び方を選ぶ</h2>
+        <div class="modes">
+          <label class="mode"><input type="radio" name="cpu" value="0" checked> 1人で遊ぶ</label>
+          <label class="mode"><input type="radio" name="cpu" value="1"> CPU と対戦</label>
+        </div>
+        <p class="center" style="margin:0"><button type="button" id="start-btn">はじめる</button></p>
+      </section>
+
+      <section class="card">
+        <h2>遊び方</h2>
+        <ul class="notes">
+          <li>サイコロを振って進み、止まったマスに書かれた<span id="year-a">2026</span>年の旭川市の出来事を振り返ります。マスは「スタート」から月の順に並んでいます（全<span id="count">0</span>マス）。</li>
+          <li>サイコロは「サイコロを振る」ボタン（キーボードの Space・Enter でも可）で転がり始め、もう一度押すと止まります。CPU の番は自動で振って止まります。</li>
+          <li>青・オレンジのマスには「○マス進む」「1回休み」などの指示があります。指示で動いた先のマスの指示は使いません。</li>
+          <li>ゴールにぴったり止まらなくても、ゴールを越えたらゴールです。</li>
+          <li>1人で遊ぶときは、サイコロを振れるのは20回までです（1回休みも1回に数えます）。20回振ってもゴールできなければゲームオーバーです。</li>
+          <li>CPU と対戦するときは、先にゴールしたほうの勝ちです。</li>
+          <li>マスにマウスを乗せると出来事のダイジェストが、マスを押す（キーボードでは Tab で選んで Enter）と詳しい説明と出典が見られます。止まっていないマスも見られます。「止まったマス」の一覧の「説明」からも見られます。</li>
+          <li>各マスの出来事には、出典（市の発表や報道など）へのリンクを付けています。</li>
+        </ul>
+      </section>
+    </div>
+  </section>
+
+  <!-- 盤面 -->
+  <section id="play" hidden>
+    <div class="status">
+      <span class="spacer"></span>
+      <button type="button" class="ghost" id="sound" aria-pressed="true">効果音：オン</button>
+      <button type="button" class="ghost" id="to-start">最初の画面へ</button>
+    </div>
+
+    <div class="layout">
+    <div class="side">
+    <section class="card">
+      <!-- 自分と CPU の今のマス目 -->
+      <ul class="players" id="players" aria-label="今のマス目"></ul>
+      <div class="turn">
+        <div class="dicebox">
+          <div id="die" class="die" role="img" aria-label="サイコロ"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <button type="button" id="roll">サイコロを振る</button>
+          <p class="keyhint">押して転がし、もう一度押して止める（Space・Enter キーでも可）</p>
+        </div>
+        <div aria-live="polite">
+          <p id="msg"></p>
+          <div id="event" class="detail" hidden></div>
+          <p id="event-empty">サイコロを振ってスタート！</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CPU と対戦するときの、CPU の止まったマス（自分のマスの表示は上書きしない） -->
+    <section class="card cpu-card" id="cpu-card" hidden>
+      <h2 class="cpu-head" id="cpu-head"><span class="tok" style="--c: var(--p1)"></span>CPU <small id="cpu-where"></small></h2>
+      <div class="cpu-turn" aria-live="polite">
+        <div id="die-cpu" class="die small-die" role="img" aria-label="CPU のサイコロ"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <p id="msg-cpu"></p>
+      </div>
+      <div aria-live="polite">
+        <div id="event-cpu" class="detail" hidden></div>
+        <p id="event-cpu-empty">まだ振っていません</p>
+      </div>
+    </section>
+
+    <!-- 結果 -->
+    <section class="card" id="result" hidden>
+      <h2 id="result-title"></h2>
+      <ol id="ranking"></ol>
+      <div class="result-actions">
+        <button type="button" id="again">もう一度遊ぶ</button>
+        <button type="button" class="ghost" id="to-start-2">最初の画面へ</button>
+      </div>
+    </section>
+    </div>
+
+    <div>
+    <ul class="legend" aria-label="マスの見かた">
+      <li><span class="sw sw-fwd">+2</span>進む</li>
+      <li><span class="sw sw-back">-1</span>戻る</li>
+      <li><span class="sw sw-back">休</span>1回休み</li>
+      <li><span class="sw sw-hol"></span>祝日・季節の話題</li>
+      <li><span class="sw sw-free"></span>ひと休み（フリートーク）</li>
+      <li><span class="sw sw-st">駅</span>1マス目（桜岡駅）・ゴール（北永山駅）</li>
+      <li><span class="sw sw-tostart">戻</span>サイコロしだいで振り出しに戻る</li>
+    </ul>
+    <div id="board" aria-label="すごろくの盤面"></div>
+
+    <section class="card">
+      <h2>止まったマス</h2>
+      <ol id="log"></ol>
+    </section>
+    <p class="credit">盤面の旭川市の形は、「<a href="https://geoshape.ex.nii.ac.jp/city/" target="_blank" rel="noopener">市区町村境界データセット</a>」（CODH作成。国土数値情報（行政区域データ）（国土交通省）を加工）を、さらに加工して作成しました（CC BY 4.0）。</p>
+    </div>
+    </div>
+  </section>
+</main>
+<!-- マスにマウスを乗せたときのダイジェスト -->
+<div id="tip" role="tooltip" hidden></div>
+<!-- マスを押したときの説明 -->
+<dialog id="sqdlg" aria-label="マスの説明">
+  <div class="detail" id="sqdlg-body"></div>
+  <p class="center" style="margin:12px 0 0"><button type="button" id="sqdlg-close">閉じる</button></p>
+</dialog>
+<script src="asahikawa-shape.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
