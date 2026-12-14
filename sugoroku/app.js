@@ -526,7 +526,7 @@
     if (c.month) head.append(el("span", "ev-month", `${c.month}月`));
     if (c.date) head.append(el("span", "ev-date", c.date));
     box.append(head, el("h3", null, c.title), el("p", null, c.text));
-    const note = c.effect ? `【${effectLabel(c.effect)}】${c.effect.note}` : c.role === "back" ? `【振り出しに戻る？】止まったらもう一度サイコロを振り、${facesText(c.faces)}が出たら${c.line}で旭川駅（スタート）へ戻る` : "";
+    const note = c.effect ? `【${effectLabel(c.effect)}】${c.effect.note}` : c.role === "back" ? `【振り出しに戻る？】もう一度サイコロを振り、${facesText(c.faces)}が出たら${c.line}で旭川駅（スタート）へ戻る` : "";
     const ef = [note, extra || ""].filter(Boolean).join(" ");
     if (ef) box.append(el("p", "ev-effect", ef));
     if (c.refs?.length) {
