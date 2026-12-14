@@ -95,96 +95,82 @@
     $("count").textContent = data.squares.length;
     $("loading").hidden = true;
     $("start-form").hidden = false;
-    // 市の形の道順を探すのに少し時間がかかるので、スタート画面を出したあとに先に計算しておく
-    setTimeout(() => {
-      if (window.SUGOROKU_SHAPE && !shapeCache) shapeCache = { n: cells.length, layout: shapeLayout(window.SUGOROKU_SHAPE, cells.length) };
-    }, 50);
+    // マスの位置と鉄道の駅のマスを決める（四角に並べるときも、鉄道の駅のマスはこれで決める）
+    if (window.SUGOROKU_SHAPE) track = trackLayout(window.SUGOROKU_SHAPE, data.squares);
   }
 
   // ===== 盤面 =====
-  // 広い画面では旭川市の形（asahikawa-shape.js）にマスを敷き、狭い画面や形に収まらないときは四角に並べる
-  const SHAPE_MIN_PX = 640; // 盤面の幅がこれ以上なら市の形にする
-  // 区画のうち市内がこの割合以上ならマスを置ける。いくつか試して、道に使わない区画がいちばん少ないものを選ぶ
-  const SHAPE_FILLS = [0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6];
-  const MINI_CELL_PX = 60; // 市の形でマスがこれより小さいときは、見出しを出さず番号と月だけにする
-  let shapeCache = null; // { n, layout }
+  // 広い画面では、旭川市の輪郭（asahikawa-shape.js）の上にマスを右回りに並べ、旭川駅をスタートとゴールにする。
+  // 狭い画面（スマホ）では四角に並べる。鉄道のショートカットは、どちらの並べ方でも同じマスで使える
+  const SHAPE_MIN_PX = 640; // 盤面の入れ物の幅がこれ以上なら市の形にする
+  const MINI_CELL_PX = 60; // マスがこれより小さいときは、見出しと月を出さず、番号と指示（+2 / -1 / 休）だけにする
+  let track = null; // trackLayout() の結果
+  // 鉄道：駅のマスにサイコロで止まったら、もう一度サイコロを振り、この目が出たら旭川駅を通って次の駅（なければゴール）まで乗る
+  const RAIL_FACES = [5, 6];
+  const RAIL_MIN_GAP = 5; // これより近い次の駅へは乗らず、その先の駅（またはゴール）まで乗る
 
-  function insideFn(pts) {
-    return (x, y) => {
-      let c = false;
-      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-        const [x1, y1] = pts[i], [x2, y2] = pts[j];
-        if ((y1 > y) !== (y2 > y) && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1) c = !c;
-      }
-      return c;
-    };
-  }
-
-  // 市の形を cols 列の区画に分け、隣り合う区画を一筆書きでたどる n マスの道順を探す。
-  // 市の形には枝分かれした部分があり、一筆書きでは全部の区画を通れないので、余った区画は飾りの「陸地」にする。
-  // 列の少ない（マスの大きい）ものから試し、道が見つかった列数とその次の列数のうち、余りがいちばん少ないものを使う
-  function shapeLayout(shape, n) {
-    let best = null, firstCols = 0;
-    for (let cols = 8; cols <= 26; cols++) {
-      if (firstCols && cols > firstCols + 1) break;
-      for (const fill of SHAPE_FILLS) {
-        const L = shapeTry(shape, n, cols, fill);
-        if (!L) continue;
-        firstCols ||= cols;
-        if (!best || L.land.length < best.land.length) best = L;
-      }
+  // 輪郭上の100か所をつないだ線から、マスの数だけ等間隔に位置を取る。スタートとゴールは旭川駅のそばに置く。
+  // 市の境界どうしが近い所（くびれや入り江）ではマスが重なるので、重なるマスどうしを少しずつ押し離す。
+  // 位置は横幅を 1 とした座標。size はマスの大きさ（同じ座標の単位）
+  function trackLayout(shape, squares) {
+    const n = squares.length;
+    const slots = shape.track;
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const seg = slots.map((p, i) => dist(p, slots[(i + 1) % slots.length]));
+    const total = seg.reduce((x, y) => x + y, 0);
+    const pick = [];
+    for (let k = 0, i = 0, acc = 0; k < n; k++) {
+      const target = (k * total) / n;
+      while (acc + seg[i] < target) acc += seg[i++];
+      const a = slots[i], b = slots[(i + 1) % slots.length], f = (target - acc) / seg[i];
+      pick.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
     }
-    return best;
-  }
-
-  function shapeTry(shape, n, cols, fill) {
-    const inside = insideFn(shape.points);
-    {
-      const s = 1 / cols, rows = Math.ceil(shape.h / s);
-      {
-        const ok = new Set();
-        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-          let k = 0;
-          for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) if (inside((c + (a + 0.5) / 4) * s, (r + (b + 0.5) / 4) * s)) k++;
-          if (k / 16 >= fill) ok.add(r * cols + c);
-        }
-        if (ok.size < n) return null;
-        const nb = (i) => {
-          const r = Math.floor(i / cols), c = i % cols, out = [];
-          if (c > 0) out.push(i - 1);
-          if (c < cols - 1) out.push(i + 1);
-          if (r > 0) out.push(i - cols);
-          if (r < rows - 1) out.push(i + cols);
-          return out.filter((j) => ok.has(j));
-        };
-        // 端（隣の少ない区画）から始め、行き先の少ない区画を優先して深さ優先で探す
-        const starts = [...ok].sort((a, b) => nb(a).length - nb(b).length || a - b).slice(0, 12);
-        let budget = 20000;
-        const path = [], used = new Set();
-        const free = (j) => nb(j).filter((x) => !used.has(x)).length;
-        const dfs = () => {
-          if (path.length === n) return true;
-          if (--budget < 0) return false;
-          const next = nb(path[path.length - 1]).filter((j) => !used.has(j)).sort((a, b) => free(a) - free(b) || a - b);
-          for (const j of next) {
-            used.add(j); path.push(j);
-            if (dfs()) return true;
-            used.delete(j); path.pop();
-          }
-          return false;
-        };
-        for (const s0 of starts) {
-          path.length = 0; used.clear();
-          path.push(s0); used.add(s0);
-          if (dfs()) {
-            const xy = (i) => [i % cols, Math.floor(i / cols)];
-            return { cols, rows, pos: path.map(xy), land: [...ok].filter((i) => !used.has(i)).map(xy) };
-          }
-          if (budget < 0) break;
+    const size = (total / n) * 0.82;
+    const sx = shape.station.x, sy = shape.station.y;
+    const start = [sx - size * 0.62, sy], end = [sx + size * 0.62, sy];
+    const home = pick.map((p) => p.slice());
+    // マスは正方形なので、縦か横のどちらかで、中心どうしをこれ以上離す
+    const need = size * 1.1;
+    const all = [...pick, start, end]; // スタートとゴールは動かさない
+    for (let it = 0; it < 500; it++) {
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < all.length; j++) {
+          const dx = pick[i][0] - all[j][0], dy = pick[i][1] - all[j][1];
+          const gap = Math.max(Math.abs(dx), Math.abs(dy));
+          if (gap >= need) continue;
+          const d = Math.hypot(dx, dy) || 1e-6;
+          const f = ((need - gap) / d) * 0.3;
+          const fixed = j >= n;
+          pick[i][0] += dx * f * (fixed ? 2 : 1); pick[i][1] += dy * f * (fixed ? 2 : 1);
+          if (!fixed) { all[j][0] -= dx * f; all[j][1] -= dy * f; }
         }
       }
+      // もとの位置（輪郭の上）へ少しずつ戻す
+      for (let i = 0; i < n; i++) {
+        pick[i][0] += (home[i][0] - pick[i][0]) * 0.02;
+        pick[i][1] += (home[i][1] - pick[i][1]) * 0.02;
+      }
     }
-    return null;
+    const pos = [start, ...pick, end];
+    // 鉄道：境界の点にいちばん近い、指示のないマスを駅のマスにし、道順の順に並べる。乗った先（to）は次の駅か、ゴール（旭川駅）
+    const rails = shape.rails.map((r) => {
+      let best = 1, bd = Infinity;
+      pick.forEach((p, k) => {
+        const d = dist(p, [r.x, r.y]);
+        if (d < bd && !squares[k].effect) { bd = d; best = k + 1; }
+      });
+      return { ...r, sq: best };
+    }).sort((a, b) => a.sq - b.sq);
+    for (const r of rails) {
+      const next = rails.find((o) => o.sq >= r.sq + RAIL_MIN_GAP);
+      r.to = next ? next.sq : n + 1;
+      r.toName = next ? `${next.name}の駅` : `${shape.station.name}（ゴール）`;
+    }
+    return { pos, size, rails };
+  }
+
+  function railAt(idx) {
+    return track?.rails.find((r) => r.sq === idx) || null;
   }
 
   function token(i) {
@@ -200,6 +186,12 @@
     if (e.rest) return "1回休み";
     return e.move > 0 ? `${e.move}マス進む` : `${-e.move}マス戻る`;
   }
+  // 小さいマス用の短い表示
+  function effectShort(e) {
+    if (!e) return "";
+    if (e.rest) return "休";
+    return e.move > 0 ? `+${e.move}` : `${e.move}`;
+  }
 
   function makeTile(idx) {
     const c = cells[idx];
@@ -212,14 +204,25 @@
       el.classList.add(c.kind);
       el.tabIndex = 0;
       el.setAttribute("role", "button");
-      el.setAttribute("aria-label", `${idx}マス目 ${c.month ? `${c.month}月 ` : ""}${c.title}（詳しく見る）`);
+      const rail = railAt(idx);
+      el.setAttribute("aria-label", `${idx}マス目 ${c.month ? `${c.month}月 ` : ""}${c.title}${rail ? `（${rail.name}の駅）` : ""}（詳しく見る）`);
       const no = document.createElement("span"); no.className = "no"; no.textContent = idx;
       el.append(no);
       if (c.month) { const mo = document.createElement("span"); mo.className = "mo"; mo.textContent = `${c.month}月`; el.append(mo); }
+      if (c.effect) {
+        el.classList.add(c.effect.rest ? "rest" : c.effect.move > 0 ? "fwd" : "back");
+        const es = document.createElement("span"); es.className = "es"; es.textContent = effectShort(c.effect);
+        el.append(es);
+      }
+      if (rail) {
+        el.classList.add("rail");
+        const rs = document.createElement("span"); rs.className = "rs"; rs.textContent = "駅"; rs.title = `${rail.name}の駅`;
+        el.append(rs);
+      }
+      if (!c.effect && !rail) el.classList.add("plain");
       const tt = document.createElement("span"); tt.className = "tt"; tt.textContent = c.title;
       el.append(tt);
       if (c.effect) {
-        el.classList.add(c.effect.rest ? "rest" : c.effect.move > 0 ? "fwd" : "back");
         const ef = document.createElement("span"); ef.className = "ef"; ef.textContent = effectLabel(c.effect);
         el.append(ef);
       }
@@ -234,18 +237,14 @@
     // 市の形の盤面は幅を指定しているので、入れ物（親要素）の幅で決める
     const w = $("board").parentElement.clientWidth || 900;
     const shape = window.SUGOROKU_SHAPE;
-    let L = null;
-    if (shape && w >= SHAPE_MIN_PX) {
-      if (!shapeCache || shapeCache.n !== cells.length) shapeCache = { n: cells.length, layout: shapeLayout(shape, cells.length) };
-      L = shapeCache.layout;
-    }
-    if (L) {
-      // 盤面全体が画面の高さに収まる大きさにする
-      const cell = Math.floor(Math.min(w / L.cols, (window.innerHeight - 24) / L.rows));
-      const key = `shape:${cell}`;
+    if (shape && track && w >= SHAPE_MIN_PX) {
+      // 輪郭の外にはみ出すマスの半分も含めて、盤面全体が入れ物の幅と画面の高さに収まる大きさにする
+      const k = track.size;
+      const scale = Math.floor(Math.min(w / (1 + k), (window.innerHeight - 72) / (shape.h + k)));
+      const key = `shape:${scale}`;
       if (key === boardKey && !force) return;
       boardKey = key;
-      drawShapeBoard(L, cell);
+      drawShapeBoard(scale);
     } else {
       const c = Math.max(3, Math.min(8, Math.floor((w + 6) / (MIN_CELL_PX + 6))));
       const key = `grid:${c}`;
@@ -258,43 +257,47 @@
     if (st?.landed != null) $(`sq${st.landed}`)?.classList.add("landed");
   }
 
-  function drawShapeBoard(L, cell) {
-    const GAP = Math.max(3, Math.round(cell * 0.06)); // マスどうしのすき間（道が見えるように）
-    const board = $("board");
+  function drawShapeBoard(scale) {
     const shape = window.SUGOROKU_SHAPE;
+    const board = $("board");
+    const cell = Math.floor(track.size * scale);
+    const pad = cell / 2 + 4; // 輪郭の端のマスがはみ出す分
+    const X = (x) => pad + x * scale, Y = (y) => pad + y * scale;
     board.textContent = "";
     board.className = "shape";
     board.classList.toggle("mini", cell < MINI_CELL_PX);
-    const W = L.cols * cell, H = L.rows * cell;
+    const W = Math.ceil(scale + pad * 2), H = Math.ceil(shape.h * scale + pad * 2);
     board.style.width = `${W}px`;
     board.style.height = `${H}px`;
     board.style.setProperty("--cell", `${cell}px`);
-    // 市の輪郭と、マスをつなぐ道
     const svgNS = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(svgNS, "svg");
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.setAttribute("aria-hidden", "true");
-    const outline = document.createElementNS(svgNS, "polygon");
-    outline.setAttribute("class", "outline");
-    outline.setAttribute("points", shape.points.map(([x, y]) => `${(x * W).toFixed(1)},${(y * W).toFixed(1)}`).join(" "));
-    const route = document.createElementNS(svgNS, "polyline");
-    route.setAttribute("class", "route");
-    route.setAttribute("points", L.pos.map(([c, r]) => `${(c + 0.5) * cell},${(r + 0.5) * cell}`).join(" "));
-    svg.append(outline, route);
-    board.append(svg);
-    for (const [c, r] of L.land) {
-      const el = document.createElement("div");
-      el.className = "land";
-      el.style.left = `${c * cell + GAP}px`;
-      el.style.top = `${r * cell + GAP}px`;
-      el.style.width = el.style.height = `${cell - GAP * 2}px`;
-      board.append(el);
+    const mk = (tag, attrs, text) => {
+      const e = document.createElementNS(svgNS, tag);
+      for (const [a, v] of Object.entries(attrs)) e.setAttribute(a, v);
+      if (text != null) e.textContent = text;
+      return e;
+    };
+    const pts = (list) => list.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(" ");
+    const svg = mk("svg", { viewBox: `0 0 ${W} ${H}`, "aria-hidden": "true" });
+    svg.append(mk("polygon", { class: "outline", points: pts(shape.points) }));
+    // 鉄道（旭川駅から各方面へ。向きの目安）
+    const st0 = [shape.station.x, shape.station.y];
+    for (const r of track.rails) {
+      const p = track.pos[r.sq];
+      svg.append(mk("line", { class: "rail-bed", x1: X(st0[0]), y1: Y(st0[1]), x2: X(p[0]), y2: Y(p[1]) }));
+      svg.append(mk("line", { class: "rail-tie", x1: X(st0[0]), y1: Y(st0[1]), x2: X(p[0]), y2: Y(p[1]) }));
+      const tx = st0[0] + (p[0] - st0[0]) * 0.55, ty = st0[1] + (p[1] - st0[1]) * 0.55;
+      svg.append(mk("text", { class: "rail-name", x: X(tx), y: Y(ty) - 6, "text-anchor": "middle" }, r.name));
     }
-    L.pos.forEach(([c, r], idx) => {
+    // 道順（スタート → 輪郭を右回りに一周 → ゴール）
+    svg.append(mk("polyline", { class: "route", points: pts(track.pos) }));
+    svg.append(mk("text", { class: "station-name", x: X(st0[0]), y: Y(st0[1]) + cell * 0.6 + 16, "text-anchor": "middle" }, shape.station.name));
+    board.append(svg);
+    track.pos.forEach(([x, y], idx) => {
       const el = makeTile(idx);
-      el.style.left = `${c * cell + GAP}px`;
-      el.style.top = `${r * cell + GAP}px`;
-      el.style.width = el.style.height = `${cell - GAP * 2}px`;
+      el.style.left = `${X(x) - cell / 2}px`;
+      el.style.top = `${Y(y) - cell / 2}px`;
+      el.style.width = el.style.height = `${cell}px`;
       board.append(el);
     });
   }
@@ -371,7 +374,7 @@
       return;
     }
     b.classList.remove("stop");
-    b.textContent = p.rest ? `${p.name}は1回休み（次へ）` : `${who}サイコロを振る`;
+    b.textContent = st.rail ? `${who}${st.rail.name}のサイコロを振る` : p.rest ? `${p.name}は1回休み（次へ）` : `${who}サイコロを振る`;
     b.disabled = st.busy;
   }
 
@@ -408,6 +411,8 @@
     box.append(head, el("h3", null, c.title), el("p", null, c.text));
     const ef = [c.effect ? `【${effectLabel(c.effect)}】${c.effect.note}` : "", extra || ""].filter(Boolean).join(" ");
     if (ef) box.append(el("p", "ev-effect", ef));
+    const rail = railAt(idx);
+    if (rail) box.append(el("p", "ev-rail", `【${rail.name}の駅】止まったらもう一度サイコロを振り、${RAIL_FACES.join("か")}が出たら旭川駅を通って${rail.toName}（${rail.to > cells.length - 2 ? "ゴール" : `${rail.to}マス目`}）へ。`));
     if (c.refs?.length) {
       const ul = el("ul", "ev-refs");
       for (const r of c.refs) {
@@ -488,7 +493,7 @@
     if (st?.rolling) clearInterval(st.rolling);
     st = {
       players: Array.from({ length: 1 + cpu }, (_, i) => ({ name: PLAYER_NAMES[i], cpu: i > 0, pos: 0, rest: 0 })),
-      turn: 0, busy: false, over: false, rolling: null,
+      turn: 0, busy: false, over: false, rolling: null, rail: null,
     };
     $("log").textContent = "";
     $("msg").textContent = "";
@@ -531,7 +536,7 @@
     if (st.busy) return;
     const i = st.turn;
     const p = st.players[i];
-    if (p.rest) {
+    if (p.rest && !st.rail) {
       p.rest--;
       $("msg").textContent = `${p.name}は1回休み。`;
       addLog(i, "1回休み");
@@ -562,7 +567,40 @@
     $("die").classList.remove("rolling");
     const n = rand6();
     showDie(n);
-    advance(n);
+    if (st.rail) rideRail(n);
+    else advance(n);
+  }
+
+  // 鉄道のサイコロ：決まった目なら、旭川駅を通って次の駅（なければゴール）まで乗る
+  async function rideRail(n) {
+    const g = st;
+    const i = g.turn;
+    const p = g.players[i];
+    const rail = g.rail;
+    g.rail = null;
+    renderButton();
+    if (!RAIL_FACES.includes(n)) {
+      $("msg").textContent = `${n} が出た。${rail.name}には乗れなかった…`;
+      addLog(i, `${rail.name}のサイコロ ${n} → 乗れず`);
+    } else {
+      $("msg").textContent = `${n} が出た！ ${rail.name}に乗って、旭川駅経由で${rail.toName}へ！`;
+      const from = p.pos;
+      await sleep(EFFECT_WAIT_MS);
+      if (st !== g) return;
+      p.pos = rail.to;
+      render();
+      follow(p.pos);
+      if (p.pos >= goal) {
+        showEvent(from, `→ ${rail.name}で旭川駅へ。そのままゴール！`);
+        return finish(i, `${rail.name}のサイコロ ${n} → 旭川駅でゴール！`);
+      }
+      // 乗った先のマスの指示は使わない（マスの指示と同じ決まり）
+      showEvent(p.pos, `（${rail.name}で${from}マス目から到着）`);
+      addLog(i, `${rail.name}のサイコロ ${n} → ${sqLabel(p.pos)}`);
+    }
+    nextTurn();
+    g.busy = false;
+    render();
   }
 
   async function advance(n) {
@@ -595,6 +633,13 @@
       const to = sqLabel(p.pos);
       showEvent(from, `→ ${to}へ`);
       addLog(i, `${effectLabel(c.effect)} → ${to}`);
+    } else if (railAt(p.pos)) {
+      // 駅のマス：同じ人がもう一度サイコロを振る
+      st.rail = railAt(p.pos);
+      st.busy = false;
+      $("msg").textContent = `${st.rail.name}の駅！ もう一度サイコロを振って、${RAIL_FACES.join("か")}が出たら${st.rail.toName}へ`;
+      render(); // CPU も、ふだんの番と同じく押すまで振らない
+      return;
     }
     nextTurn();
     st.busy = false;

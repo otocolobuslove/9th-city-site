@@ -117,7 +117,10 @@
   #board.shape svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   #board.shape .outline { fill: var(--soft); stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; }
   #board.shape .route { fill: none; stroke: var(--line); stroke-width: calc(var(--cell) * 0.3); stroke-linejoin: round; stroke-linecap: round; }
-  #board.shape .land { position: absolute; border-radius: 8px; border: 2px dashed var(--line); opacity: .7; }
+  #board.shape .rail-bed { stroke: var(--muted); stroke-width: 6; stroke-linecap: round; }
+  #board.shape .rail-tie { stroke: var(--paper); stroke-width: 3; stroke-dasharray: 8 8; }
+  #board.shape .rail-name { fill: var(--muted); font-size: 12px; font-weight: bold; paint-order: stroke; stroke: var(--soft); stroke-width: 4px; }
+  #board.shape .station-name { fill: var(--title); font-size: 13px; font-weight: bold; paint-order: stroke; stroke: var(--soft); stroke-width: 4px; }
   #board.shape .sq { position: absolute; min-height: 0; padding: 3px 4px; border-radius: 8px; overflow: hidden; font-size: .68rem; line-height: 1.25; }
   #board.shape .sq .tt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   #board.shape .sq .no { font-size: .62rem; }
@@ -126,14 +129,23 @@
   #board.shape .sq .toks { left: 3px; bottom: 3px; gap: 2px; }
   #board.shape .tok { width: 14px; height: 14px; }
   #board.shape .sq.start, #board.shape .sq.goal { font-size: .8rem; padding: 2px; }
-  /* マスが小さいときは、番号と月だけにする（詳しくはダイジェストとポップアップで） */
-  #board.mini .sq .tt, #board.mini .sq .ef { display: none; }
-  #board.mini .sq .mo { display: block; width: max-content; margin: 2px 0 0; }
+  /* 指示の短い表示（+2 / -1 / 休）と駅のしるし。ふつうの大きさのマスでは、指示は下の文で出すので短い表示は出さない */
+  .sq .es { display: none; }
+  .sq .rs { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 4px; background: var(--muted); color: var(--paper); font-size: .65rem; font-weight: bold; }
+  .sq.rail { border-style: double; border-width: 4px; }
+  /* マスが小さいときは、番号と指示（+2 / -1 / 休 / 駅）だけにする（詳しくはダイジェストとポップアップで） */
+  #board.mini .sq .tt, #board.mini .sq .ef, #board.mini .sq .mo { display: none; }
+  #board.mini .sq .es { display: block; font-size: 1rem; font-weight: bold; line-height: 1.1; }
+  #board.mini .sq.fwd .es { color: var(--go); }
+  #board.mini .sq.back .es, #board.mini .sq.rest .es { color: var(--warn); }
+  #board.mini .sq .rs { display: block; width: max-content; margin: 1px 0 0; font-size: .6rem; }
+  #board.mini .sq .no { font-size: .75rem; }
   #board.mini .sq.start .big, #board.mini .sq.goal .big { display: none; }
-  #board.mini .sq.start .small, #board.mini .sq.goal .small { display: block; font-size: 1.2rem; }
+  #board.mini .sq.start .small, #board.mini .sq.goal .small { display: block; font-size: 1.1rem; }
   #board.mini .sq.fwd, #board.mini .sq.back, #board.mini .sq.rest { border-width: 3px; }
   #board.mini .sq.fwd { border-color: var(--go); }
   #board.mini .sq.back, #board.mini .sq.rest { border-color: var(--warn); }
+  #board.mini .sq.rail { border-width: 4px; }
 
   /* ダイジェストとポップアップ */
   #tip {
@@ -198,7 +210,7 @@
   .detail .ev-date { color: var(--muted); }
   .detail h3 { margin: 0 0 6px; font-size: 1.4rem; line-height: 1.4; }
   .detail p { margin: 0 0 6px; }
-  .detail .ev-effect { font-weight: bold; }
+  .detail .ev-effect, .detail .ev-rail { font-weight: bold; }
   .detail .ev-refs { font-size: .85rem; color: var(--muted); margin: 0; padding-left: 1.2em; }
   #event-empty { color: var(--muted); margin: 0; }
 
@@ -247,6 +259,7 @@
           <li>サイコロを振って進み、止まったマスに書かれた<span id="year-a">2026</span>年の旭川市の出来事を振り返ります。マスは「スタート」から月の順に並んでいます（全<span id="count">0</span>マス）。</li>
           <li>サイコロは「サイコロを振る」ボタン（キーボードの Space・Enter でも可）で転がり始め、もう一度押すと止まります。CPU の番は、ボタンを押すと振って自動で止まるので、止まったマスの話をしてから次へ進めます。</li>
           <li>青・オレンジのマスには「○マス進む」「1回休み」などの指示があります。指示で動いた先のマスの指示は使いません。</li>
+          <li>「駅」のマス（二重の枠）に止まったら、もう一度サイコロを振ります。5か6が出たら、鉄道に乗って旭川駅を通り、次の駅のマスまで進めます（最後の駅からはゴールの旭川駅まで）。盤面のスタートとゴールは旭川駅で、マスは市の境界に沿って右回りに並んでいます。</li>
           <li>ピンクのマスは祝日や季節の話題、点線のマスは「ひと休み」（フリートーク）のマスです。</li>
           <li>ゴールにぴったり止まらなくても、ゴールを越えたらゴールです。CPU と対戦するときは、先にゴールしたほうの勝ちです。</li>
           <li>マスにマウスを乗せると出来事のダイジェストが、マスを押す（キーボードでは Tab で選んで Enter）と詳しい説明と出典が見られます。止まっていないマスも見られます。</li>
