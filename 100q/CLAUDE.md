@@ -66,4 +66,4 @@ CSV（列：`No, 質問, 回答, 回答時間`。回答時間は秒で、準備�
 
 ## 動作確認
 
-音声認識は https か localhost でしか使えない。ローカルではリポジトリの直下で `python -m http.server 8000 --bind 127.0.0.1` を動かし、 `http://localhost:8000/100q/` を開く。Claude Code 内蔵のブラウザではマイクが使えないので、音声は普段の Chrome か Edge で試す。
+音声認識は https か localhost でしか使えない。ローカルではリポジトリの直下で `python -m http.server 8000 --bind 127.0.0.1` を動かし、`http://localhost:8000/100q/` を開く。Claude Code 内蔵のブラウザではマイクが使えないので、音声は普段の Chrome か Edge で試す。

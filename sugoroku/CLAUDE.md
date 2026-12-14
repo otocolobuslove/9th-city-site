@@ -50,4 +50,4 @@
 - free は title・text も省ける（省くと「ひと休み」とフリートークの案内を出す）。holiday・free の説明は、配信で話すきっかけになる問いかけにしている。祝日などの holiday には、旭川の人が行く定番の場所（初詣の神社、留萌の海、旭岳など）や、その日の恒例行事を入れる。
 - 出来事は市の発表や報道を出典にする（市の「新着情報」https://www.city.asahikawa.hokkaido.jp/10013/10014/news.html の月別一覧から拾える）。画像は使わず、コマやサイコロは CSS の図形で描いている。企業の商品名・ロゴは使わない。
 - 書式の誤りは、スタート画面とコンソールに表示される。
-- `fetch` で読み込むので、ローカルではリポジトリの直下で `python -m http.server 8000 --bind 127.0.0.1` を動かし、 `http://localhost:8000/sugoroku/` を開く。
+- `fetch` で読み込むので、ローカルではリポジトリの直下で `python -m http.server 8000 --bind 127.0.0.1` を動かし、`http://localhost:8000/sugoroku/` を開く。
