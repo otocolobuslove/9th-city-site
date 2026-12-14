@@ -26,6 +26,65 @@
   const FREE_TEXT = "フリートークのマス。ここまでで気になった出来事や、自分の一年を振り返ろう。";
 
   const $ = (id) => document.getElementById(id);
+
+  // ===== 効果音（Web Audio API でその場で作る音。音声ファイルは使わない） =====
+  // オン・オフは localStorage に残す（github.io のオリジンを他リポジトリと共有するのでプレフィックスを付ける）
+  const SOUND_KEY = "9th-city-site/sugoroku/sound";
+  let soundOn = true;
+  try { soundOn = localStorage.getItem(SOUND_KEY) !== "off"; } catch { /* 使えなければオンのまま */ }
+  let audio = null;
+  function ctx() {
+    if (!soundOn) return null;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audio ||= new AC();
+    if (audio.state === "suspended") audio.resume();
+    return audio;
+  }
+  // 短い音を1つ鳴らす。type: 波形、f0→f1: 高さの変化、dur: 長さ（秒）、vol: 大きさ、delay: 鳴らし始めるまで（秒）
+  function tone({ type = "sine", f0, f1 = f0, dur = 0.1, vol = 0.2, delay = 0 }) {
+    const a = ctx();
+    if (!a) return;
+    const t = a.currentTime + delay;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(a.destination);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+  // サイコロが転がる音：ごく短い雑音（木の箱に当たる「カラ」）
+  function noise(dur, vol, freq) {
+    const a = ctx();
+    if (!a) return;
+    const len = Math.floor(a.sampleRate * dur);
+    const buf = a.createBuffer(1, len, a.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3;
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = buf;
+    f.type = "bandpass";
+    f.frequency.value = freq;
+    f.Q.value = 3;
+    g.gain.value = vol;
+    src.connect(f).connect(g).connect(a.destination);
+    src.start();
+  }
+  const sfx = {
+    roll: () => noise(0.04, 0.5, 1800 + Math.random() * 1600),
+    land: () => { noise(0.08, 0.7, 900); tone({ type: "triangle", f0: 220, f1: 140, dur: 0.12, vol: 0.25 }); },
+    step: (dir) => tone({ type: "sine", f0: dir > 0 ? 880 : 520, f1: dir > 0 ? 660 : 390, dur: 0.09, vol: 0.18 }),
+    back: () => [784, 659, 523, 392].forEach((f, k) => tone({ type: "triangle", f0: f, dur: 0.18, vol: 0.18, delay: k * 0.12 })),
+    goal: () => [523, 659, 784, 1047].forEach((f, k) => tone({ type: "triangle", f0: f, dur: 0.35, vol: 0.18, delay: k * 0.11 })),
+  };
+  function renderSound() {
+    const b = $("sound");
+    b.textContent = soundOn ? "効果音：オン" : "効果音：オフ";
+    b.setAttribute("aria-pressed", String(soundOn));
+  }
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const sleep = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? Math.min(ms, 60) : ms));
 
@@ -606,6 +665,7 @@
       const next = p.pos + dir;
       if (next < 0 || next > goal) break;
       p.pos = next;
+      sfx.step(dir);
       render();
       follow(p.pos);
       if (p.pos === goal) break;
@@ -677,7 +737,11 @@
   function startRoll() {
     dieOf().classList.add("rolling");
     say(st.players[st.turn].cpu ? "サイコロが転がっています…" : "好きなタイミングでストップ！");
-    st.rolling = setInterval(() => showDie(rand6()), FACE_MS);
+    let tick = 0;
+    st.rolling = setInterval(() => {
+      showDie(rand6());
+      if (tick++ % 2 === 0) sfx.roll();
+    }, FACE_MS);
     renderButton();
   }
 
@@ -686,6 +750,7 @@
     st.rolling = null;
     st.busy = true;
     dieOf().classList.remove("rolling");
+    sfx.land();
     let n = rand6();
     if (st.judge != null) {
       // 振り出しに戻るか決めるサイコロ。CPU はイカサマで、必ず戻らない目を出す（回数には数えない）
@@ -762,6 +827,7 @@
       say(`サイコロの目は${n}…「${c.out}」`);
       await sleep(EFFECT_WAIT_MS);
       if (st !== g) return;
+      sfx.back();
       p.pos = 0;
       render();
       follow(0);
@@ -784,6 +850,7 @@
     const w = st.players[winner];
     w.pos = goal;
     addLog(winner, logText, idx);
+    sfx.goal();
     say(`${w.name}がゴール！${goalRide()}`, winner);
     if (cells[goal].title) showEvent(goal, "", winner);
     render();
@@ -818,6 +885,13 @@
     newGame(Number(document.querySelector('input[name="cpu"]:checked').value));
   });
   $("roll").addEventListener("click", onRoll);
+  $("sound").addEventListener("click", () => {
+    soundOn = !soundOn;
+    try { localStorage.setItem(SOUND_KEY, soundOn ? "on" : "off"); } catch { /* 保存できなくてもよい */ }
+    renderSound();
+    if (soundOn) sfx.step(1); // オンにしたことが分かるように1回鳴らす
+  });
+  renderSound();
   $("again").addEventListener("click", () => newGame(st.players.length - 1));
 
   $("to-start").addEventListener("click", toStart);
