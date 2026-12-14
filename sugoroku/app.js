@@ -295,8 +295,7 @@
       drawGridBoard(c);
     }
     renderTokens();
-    document.querySelectorAll(".sq.landed").forEach((t) => t.classList.remove("landed"));
-    if (st?.landed != null) $(`sq${st.landed}`)?.classList.add("landed");
+    markLanded();
   }
 
   function drawShapeBoard(scale) {
@@ -419,9 +418,14 @@
     }
     b.classList.remove("stop");
     const left = st.rollsLeft != null ? `（残り${st.rollsLeft}回）` : "";
-    const wait = p.cpu && st.cpuWait != null ? `（${st.cpuWait}秒後に自動で振ります）` : "";
-    if (st.judge) b.textContent = `${who}${cells[st.judge].line}のサイコロを振る（${facesText(cells[st.judge].faces)}で振り出しに戻る）${wait}`;
-    else b.textContent = p.rest ? `${p.name}は1回休み（次へ）` : `${who}サイコロを振る${left}${wait}`;
+    if (p.cpu) {
+      // CPU の番は、自分のボタンは押せない
+      b.textContent = st.cpuWait != null ? `${p.name}の番（${st.cpuWait}秒後に振ります）` : `${p.name}の番…`;
+      b.disabled = true;
+      return;
+    }
+    if (st.judge) b.textContent = `${who}${cells[st.judge].line}のサイコロを振る（${facesText(cells[st.judge].faces)}で振り出しに戻る）`;
+    else b.textContent = p.rest ? `${p.name}は1回休み（次へ）` : `${who}サイコロを振る${left}`;
     b.disabled = st.busy;
   }
 
@@ -473,14 +477,27 @@
     return box;
   }
 
-  function showEvent(idx, extra) {
-    $("event-empty").hidden = true;
-    const ev = $("event");
+  // 止まったマスを表示する。CPU の分は、自分の表示を上書きしないよう別の枠に出す
+  function showEvent(idx, extra, who = st?.turn ?? 0) {
+    const cpu = st?.players[who]?.cpu;
+    $(cpu ? "event-cpu-empty" : "event-empty").hidden = true;
+    const ev = $(cpu ? "event-cpu" : "event");
     ev.hidden = false;
     ev.replaceChildren(buildDetail(idx, extra));
-    if (st) st.landed = idx;
-    document.querySelectorAll(".sq.landed").forEach((t) => t.classList.remove("landed"));
-    $(`sq${idx}`)?.classList.add("landed");
+    if (st) st[cpu ? "landedCpu" : "landed"] = idx;
+    markLanded();
+  }
+
+  // 盤面で、止まったマスに印を付ける（自分と CPU で別の印）
+  function markLanded() {
+    document.querySelectorAll(".sq.landed, .sq.landed-cpu").forEach((t) => t.classList.remove("landed", "landed-cpu"));
+    if (st?.landed != null) $(`sq${st.landed}`)?.classList.add("landed");
+    if (st?.landedCpu != null) $(`sq${st.landedCpu}`)?.classList.add("landed-cpu");
+  }
+
+  // メッセージ。CPU の分は CPU の枠に出す
+  function say(text, who = st?.turn ?? 0) {
+    $(st?.players[who]?.cpu ? "msg-cpu" : "msg").textContent = text;
   }
 
   // ===== マスの説明（マウスを乗せるとダイジェスト、押すとポップアップ） =====
@@ -562,6 +579,10 @@
     };
     $("log").textContent = "";
     $("msg").textContent = "";
+    $("msg-cpu").textContent = "";
+    $("event-cpu").hidden = true;
+    $("event-cpu-empty").hidden = false;
+    $("cpu-card").hidden = !cpu;
     $("event").hidden = true;
     $("event-empty").hidden = false;
     $("result").hidden = true;
@@ -601,7 +622,7 @@
       if (st !== g) return;
       g.cpuWait--;
       if (g.cpuWait > 0) return renderButton();
-      onRoll();
+      onRoll(true);
     }, 1000);
   }
 
@@ -620,13 +641,15 @@
   }
 
   // 1回目の押下：サイコロを転がし始める。2回目の押下（CPU は自動）：止めて、出た目だけ進む
-  async function onRoll() {
+  // auto: CPU の番を自動で進めるときだけ true。CPU の番は、ボタンやキーでは何もしない
+  async function onRoll(auto) {
     if (!st || st.over) return;
     if (st.rolling) {
       if (!st.players[st.turn].cpu) stopRoll();
       return;
     }
     if (st.busy) return;
+    if (st.players[st.turn].cpu && auto !== true) return;
     if (st.cpuTimer) { clearInterval(st.cpuTimer); st.cpuTimer = null; st.cpuWait = null; }
     const i = st.turn;
     const p = st.players[i];
@@ -634,7 +657,7 @@
       // 1回休み。1人で遊ぶときは、休んだ番もサイコロ1回分として数える
       p.rest--;
       if (st.rollsLeft != null) st.rollsLeft--;
-      $("msg").textContent = `${p.name}は1回休み。`;
+      say(`${p.name}は1回休み。`);
       addLog(i, "1回休み");
       endTurn();
       return;
@@ -650,7 +673,7 @@
 
   function startRoll() {
     $("die").classList.add("rolling");
-    $("msg").textContent = st.players[st.turn].cpu ? "" : "好きなタイミングでストップ！";
+    say(st.players[st.turn].cpu ? "サイコロが転がっています…" : "好きなタイミングでストップ！");
     st.rolling = setInterval(() => showDie(rand6()), FACE_MS);
     renderButton();
   }
@@ -678,7 +701,7 @@
     const i = g.turn;
     const p = g.players[i];
     renderButton();
-    $("msg").textContent = `${p.name}は ${n} が出た！`;
+    say(`${p.name}のサイコロの目は${n}！`);
     await sleep(STEP_MS);
     await moveBy(g, p, n);
     if (st !== g) return;
@@ -707,7 +730,7 @@
       // 振り出しに戻るか、同じ人がもう一度サイコロを振って決める
       st.judge = p.pos;
       st.busy = false;
-      $("msg").textContent = `「${c.ask}」 もう一度サイコロを振って、${facesText(c.faces)}が出たら振り出しに戻る`;
+      say(`「${c.ask}」 もう一度サイコロを振って、${facesText(c.faces)}が出たら振り出しに戻る`);
       showEvent(p.pos, `「${c.ask}」`);
       scheduleCpu();
       render();
@@ -733,17 +756,17 @@
     g.judge = null;
     renderButton();
     if (c.faces.includes(n)) {
-      $("msg").textContent = `${n} が出た…「${c.out}」`;
+      say(`サイコロの目は${n}…「${c.out}」`);
       await sleep(EFFECT_WAIT_MS);
       if (st !== g) return;
       p.pos = 0;
       render();
       follow(0);
-      showEvent(idx, `→ ${n} が出た。「${c.out}」 旭川駅（スタート）へ戻った`);
+      showEvent(idx, `→ サイコロの目は${n}。「${c.out}」 旭川駅（スタート）へ戻った`);
       addLog(i, `${n} → 振り出しに戻る（${c.line}で旭川駅へ）`, idx);
     } else {
-      $("msg").textContent = `${n} が出た！「${c.safe}」`;
-      showEvent(idx, `→ ${n} が出た。「${c.safe}」`);
+      say(`サイコロの目は${n}！「${c.safe}」`);
+      showEvent(idx, `→ サイコロの目は${n}。「${c.safe}」`);
       addLog(i, `${n} → セーフ（戻らない）`, idx);
     }
     endTurn();
@@ -758,8 +781,8 @@
     const w = st.players[winner];
     w.pos = goal;
     addLog(winner, logText, idx);
-    $("msg").textContent = `${w.name}がゴール！${goalRide()}`;
-    if (cells[goal].title) showEvent(goal);
+    say(`${w.name}がゴール！${goalRide()}`, winner);
+    if (cells[goal].title) showEvent(goal, "", winner);
     render();
     const ranking = st.players
       .map((p, i) => ({ p, i }))
