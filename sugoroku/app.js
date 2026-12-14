@@ -7,10 +7,12 @@
   const DATA_FILES = [
     { year: "2026", file: "data/2026.json" },
   ];
-  const ROLL_MS = 650; // サイコロが転がっている時間（ミリ秒）
+  // サイコロは「振る」と「止める」の2回押す。CPU の番は押して振り、この範囲（ミリ秒）のどこかで自動で止まる
+  const CPU_STOP_MS = [800, 1500];
+  const FACE_MS = 70; // 転がっている間に目が変わる間隔（ミリ秒）
   const STEP_MS = 200; // コマが1マス進む間隔（ミリ秒）
   const EFFECT_WAIT_MS = 900; // 止まったマスを見せてから、マスの指示で動き始めるまで（ミリ秒）
-  const PLAYER_NAMES = ["あなた", "CPU1", "CPU2", "CPU3"];
+  const PLAYER_NAMES = ["あなた", "CPU"]; // 対戦相手の CPU は1人まで
   // 盤面の1行のマス数を決めるときの、1マスの最小の幅（px）
   const MIN_CELL_PX = 104;
   // マスの種類。event: 出来事（出典が必須） / holiday: 祝日・季節の話題 / free: 空白マス（ひと休み）
@@ -199,6 +201,13 @@
     if (st.over) { b.textContent = "おしまい"; b.disabled = true; return; }
     const p = st.players[st.turn];
     const who = st.players.length > 1 ? `${p.name}が` : "";
+    if (st.rolling) {
+      b.textContent = p.cpu ? `${p.name}のサイコロが転がっています…` : "ストップ！";
+      b.disabled = p.cpu;
+      b.classList.toggle("stop", !p.cpu);
+      return;
+    }
+    b.classList.remove("stop");
     b.textContent = p.rest ? `${p.name}は1回休み（次へ）` : `${who}サイコロを振る`;
     b.disabled = st.busy;
   }
@@ -265,9 +274,10 @@
 
   // ===== ゲームの進行 =====
   function newGame(cpu) {
+    if (st?.rolling) clearInterval(st.rolling);
     st = {
-      players: Array.from({ length: 1 + cpu }, (_, i) => ({ name: PLAYER_NAMES[i], pos: 0, rest: 0 })),
-      turn: 0, busy: false, over: false,
+      players: Array.from({ length: 1 + cpu }, (_, i) => ({ name: PLAYER_NAMES[i], cpu: i > 0, pos: 0, rest: 0 })),
+      turn: 0, busy: false, over: false, rolling: null,
     };
     $("log").textContent = "";
     $("msg").textContent = "";
@@ -282,9 +292,10 @@
     $("roll").focus();
   }
 
-  async function moveBy(p, n) {
+  // 途中で「最初の画面へ」や「もう一度遊ぶ」をしたら、前のゲームの続きは動かさない
+  async function moveBy(g, p, n) {
     const dir = Math.sign(n);
-    for (let k = 0; k < Math.abs(n); k++) {
+    for (let k = 0; k < Math.abs(n) && st === g; k++) {
       const next = p.pos + dir;
       if (next < 0 || next > goal) break;
       p.pos = next;
@@ -299,8 +310,14 @@
     st.turn = (st.turn + 1) % st.players.length;
   }
 
+  // 1回目の押下：サイコロを転がし始める。2回目の押下（CPU は自動）：止めて、出た目だけ進む
   async function onRoll() {
-    if (!st || st.busy || st.over) return;
+    if (!st || st.over) return;
+    if (st.rolling) {
+      if (!st.players[st.turn].cpu) stopRoll();
+      return;
+    }
+    if (st.busy) return;
     const i = st.turn;
     const p = st.players[i];
     if (p.rest) {
@@ -311,18 +328,41 @@
       render();
       return;
     }
-    st.busy = true;
+    const g = st;
+    startRoll();
+    if (p.cpu) {
+      const [lo, hi] = CPU_STOP_MS;
+      await new Promise((r) => setTimeout(r, lo + Math.random() * (hi - lo)));
+      if (st === g && st.rolling) stopRoll();
+    }
+  }
+
+  function startRoll() {
+    $("die").classList.add("rolling");
+    $("msg").textContent = st.players[st.turn].cpu ? "" : "好きなタイミングでストップ！";
+    st.rolling = setInterval(() => showDie(rand6()), FACE_MS);
     renderButton();
-    const die = $("die");
-    die.classList.add("rolling");
-    const until = performance.now() + (reduceMotion ? 0 : ROLL_MS);
-    while (performance.now() < until) { showDie(rand6()); await sleep(80); }
-    die.classList.remove("rolling");
+  }
+
+  function stopRoll() {
+    clearInterval(st.rolling);
+    st.rolling = null;
+    st.busy = true;
+    $("die").classList.remove("rolling");
     const n = rand6();
     showDie(n);
+    advance(n);
+  }
+
+  async function advance(n) {
+    const g = st;
+    const i = g.turn;
+    const p = g.players[i];
+    renderButton();
     $("msg").textContent = `${p.name}は ${n} が出た！`;
     await sleep(STEP_MS);
-    await moveBy(p, n);
+    await moveBy(g, p, n);
+    if (st !== g) return;
 
     if (p.pos >= goal) return finish(i, `${n} → ゴール！`);
     const c = cells[p.pos];
@@ -333,8 +373,10 @@
       p.rest = 1;
     } else if (c.effect?.move) {
       await sleep(EFFECT_WAIT_MS);
+      if (st !== g) return;
       const from = p.pos;
-      await moveBy(p, c.effect.move);
+      await moveBy(g, p, c.effect.move);
+      if (st !== g) return;
       if (p.pos >= goal) {
         showEvent(from, "→ そのままゴール！");
         return finish(i, `${effectLabel(c.effect)} → ゴール！`);
@@ -375,6 +417,7 @@
   }
 
   function toStart() {
+    if (st?.rolling) clearInterval(st.rolling);
     st = null;
     $("play").hidden = true;
     $("start").hidden = false;
@@ -387,6 +430,7 @@
   });
   $("roll").addEventListener("click", onRoll);
   $("again").addEventListener("click", () => newGame(st.players.length - 1));
+
   $("to-start").addEventListener("click", toStart);
   $("to-start-2").addEventListener("click", toStart);
   // ボタン以外にフォーカスがあるときも、Space・Enter でサイコロを振れるようにする

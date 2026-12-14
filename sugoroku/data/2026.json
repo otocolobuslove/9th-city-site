@@ -6,9 +6,12 @@
       "kind": "holiday",
       "month": 1,
       "date": "1月1日",
-      "title": "元日",
-      "text": "一年のはじまり。旭川の正月は雪の中。今年のお正月はどう過ごした？",
-      "refs": [{"t": "内閣府「国民の祝日」について", "u": "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html"}]
+      "title": "元日・初詣",
+      "text": "旭川の初詣の定番は、常磐公園の近くの丘にある上川神社や、北海道護国神社。雪の中、新年のお参りに並ぶ。今年の初詣はどこへ行った？",
+      "refs": [
+        {"t": "ウェザーニュース（旭川の初詣スポット）", "u": "https://weathernews.jp/hatsumoude/area/douhoku/01204/"},
+        {"t": "北海道新聞（護国神社の初詣の準備）", "u": "https://www.hokkaido-np.co.jp/article/1255587/"}
+      ]
     },
     {
       "month": 1,
@@ -151,6 +154,17 @@
       "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/event/category-06/d081696.html"}]
     },
     {
+      "month": 4,
+      "date": "4月11日〜6月21日",
+      "title": "美術館で「世界ネコ歩き」写真展",
+      "text": "道立旭川美術館で、世界のネコを撮った写真家・岩合光昭さんの写真展の第2弾が開かれ、来場者が1万人を超えた。",
+      "refs": [
+        {"t": "北海道立旭川美術館", "u": "https://artmuseum.pref.hokkaido.lg.jp/abj/exhibition/program/322"},
+        {"t": "北海道新聞", "u": "https://www.hokkaido-np.co.jp/article/1299815/"}
+      ],
+      "effect": {"move": 1, "note": "ネコに癒やされて1マス進む"}
+    },
+    {
       "kind": "holiday",
       "month": 4,
       "date": "4月29日〜5月5日",
@@ -246,6 +260,13 @@
     },
     {
       "month": 7,
+      "date": "7月4日〜9月6日",
+      "title": "美術館で「うつくしき日本画展」",
+      "text": "道立旭川美術館で、横山大観・菱田春草・杉山寧を中心に、日本画の名品を紹介する展覧会が開かれた。",
+      "refs": [{"t": "北海道立旭川美術館", "u": "https://artmuseum.pref.hokkaido.lg.jp/abj/exhibition/program/323"}]
+    },
+    {
+      "month": 7,
       "date": "7月18日〜8月30日",
       "title": "科学館で「天気のふしぎ」展",
       "text": "旭川市科学館サイパルで、天気のしくみを学べる企画展が開かれた。サイパルは大きなプラネタリウムもある科学館である。",
@@ -262,9 +283,12 @@
       "kind": "holiday",
       "month": 7,
       "date": "7月20日",
-      "title": "海の日",
-      "text": "旭川は海から遠い内陸の町。夏の旭川で、海のかわりに涼むならどこ？",
-      "refs": [{"t": "内閣府「国民の祝日」について", "u": "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html"}]
+      "title": "海の日・留萌の海へ",
+      "text": "海のない旭川の人が海水浴に行くなら、日本海側の留萌の「ゴールデンビーチるもい」が定番。波がおだやかで、子どもも遊びやすい。今年、海には行った？",
+      "refs": [
+        {"t": "ウォーカープラス（ゴールデンビーチるもい）", "u": "https://summer.walkerplus.com/odekake/detail/ar0101s14432/"},
+        {"t": "内閣府「国民の祝日」について", "u": "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html"}
+      ]
     },
     {
       "month": 7,
@@ -312,9 +336,12 @@
       "kind": "holiday",
       "month": 8,
       "date": "8月11日",
-      "title": "山の日",
-      "text": "旭川からは大雪山の山々がよく見える。今年、山には行った？",
-      "refs": [{"t": "内閣府「国民の祝日」について", "u": "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html"}]
+      "title": "山の日・旭岳へ",
+      "text": "旭川から見える大雪山の最高峰・旭岳（2291メートル）は、ロープウェイで標高約1600メートルの姿見駅まで上がれる。夏は高山植物、秋は日本でいちばん早い紅葉。今年、山には行った？",
+      "refs": [
+        {"t": "Wikipedia「旭岳」", "u": "https://ja.wikipedia.org/wiki/%E6%97%AD%E5%B2%B3"},
+        {"t": "内閣府「国民の祝日」について", "u": "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html"}
+      ]
     },
     {
       "month": 8,
@@ -363,12 +390,24 @@
       "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/kurashi/329/348/354/d084450.html"}]
     },
     {
+      "month": 9,
+      "date": "9月19日〜11月23日",
+      "title": "大広重展",
+      "text": "道立旭川美術館で、歌川広重の《東海道五拾三次》や《名所江戸百景》など約200点を、四季の「雪月花」になぞらえて紹介する展覧会が開かれた。",
+      "refs": [{"t": "北海道立旭川美術館", "u": "https://artmuseum.pref.hokkaido.lg.jp/abj/exhibition/program/324"}],
+      "effect": {"move": 2, "note": "東海道を旅して2マス進む"}
+    },
+    {
       "kind": "holiday",
       "month": 9,
-      "date": "9月21日",
-      "title": "敬老の日",
-      "text": "9月は祝日が続く「シルバーウィーク」。お世話になっている人に、ありがとうを伝えた？",
-      "refs": [{"t": "内閣府「国民の祝日」について", "u": "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html"}]
+      "date": "9月19日〜21日",
+      "title": "敬老の日の3連休に食べマルシェ",
+      "text": "敬老の日までの3連休に、旭川駅前と買物公園で、道北の食が集まる「北の恵み あさひかわ食べマルシェ」が開かれた。毎年200を超える店が並ぶ、秋の大きな食のイベントである。",
+      "refs": [
+        {"t": "旭川市（2026年の事業計画）", "u": "https://www.city.asahikawa.hokkaido.jp/marche/outline/d083920_d/fil/01_2026jigyokeikaku.pdf"},
+        {"t": "北海道新聞（2025年の様子）", "u": "https://www.hokkaido-np.co.jp/article/1211456/"}
+      ],
+      "effect": {"move": 2, "note": "食べ歩きで2マス進む"}
     },
     {
       "month": 9,
@@ -380,6 +419,16 @@
     },
     {
       "kind": "free"
+    },
+    {
+      "month": 10,
+      "date": "10月2日",
+      "title": "旭岳で初冠雪、全国で一番乗り",
+      "text": "旭川地方気象台が、大雪山の旭岳で初冠雪を観測した。この冬、全国でいちばん早い初冠雪だった。旭川から見える山が白くなると、冬が近い。",
+      "refs": [
+        {"t": "ウェザーニュース", "u": "https://weathernews.jp/news/202610/020021/"},
+        {"t": "NHK", "u": "https://news.web.nhk/newsweb/na/nd-20261002de53783"}
+      ]
     },
     {
       "month": 10,
@@ -405,6 +454,23 @@
     },
     {
       "month": 10,
+      "date": "10月22日",
+      "title": "旭川で初雪",
+      "text": "旭川で初雪を観測した。平年より3日遅かった。雪の季節の始まりである。",
+      "refs": [
+        {"t": "旭川地方気象台（10月の気象概況）", "u": "https://www.jma-net.go.jp/asahikawa/shosai/sokuhou/matome_file/matome2610.pdf"},
+        {"t": "ウェザーニュース", "u": "https://weathernews.jp/news/202610/220141/"}
+      ]
+    },
+    {
+      "month": 10,
+      "date": "10月24日・25日",
+      "title": "ハロウィンのフェス",
+      "text": "春光の商業施設の広場で、ハロウィンのフェスが開かれた。ライブステージや出店があり、仮装を楽しむ人でにぎわった。",
+      "refs": [{"t": "いこーよ（イベント情報）", "u": "https://iko-yo.net/events/606371"}]
+    },
+    {
+      "month": 10,
       "date": "10月25日",
       "title": "大阪への直行便が一年中に",
       "text": "旭川と大阪（伊丹）を結ぶ直行便が、冬ダイヤから一年を通して飛ぶようになった。関西から旭川へ来やすくなった。",
@@ -422,12 +488,31 @@
       "refs": [{"t": "北海道新聞（動画）", "u": "https://www.hokkaido-np.co.jp/movies/detail/6407591892112"}]
     },
     {
+      "month": 10,
+      "date": "10月30日〜2027年3月22日",
+      "title": "イルミネーション「ユキノワ アサヒカワ」",
+      "text": "買物公園や7条緑道などの街なかを光で飾る冬のイルミネーションが始まった。今年は旭川駅前に高さ7メートルの光のタワーも登場した。",
+      "refs": [{"t": "@Press（開催の発表）", "u": "https://www.atpress.ne.jp/news/639208"}],
+      "effect": {"move": 2, "note": "光に導かれて2マス進む"}
+    },
+    {
       "kind": "holiday",
       "month": 11,
       "date": "11月3日",
-      "title": "文化の日",
-      "text": "旭川は彫刻のまち、家具のまちでもある。今年ふれた文化やアートで、印象に残ったものは？",
-      "refs": [{"t": "内閣府「国民の祝日」について", "u": "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html"}]
+      "title": "文化の日は博物館へ",
+      "text": "文化の日には、旭川市博物館が常設展示を無料にして、アイヌ古式舞踊の公演やアイヌ文化の体験ができる「アイヌ文化に親しむ日」を開くのが恒例。科学館などの施設も無料で開放される。",
+      "refs": [
+        {"t": "内閣府（旭川市の令和8年度のアイヌ施策の計画）", "u": "https://www8.cao.go.jp/ainu/kouhyou/jigyou_keikaku/reiwa8/kouhyou-asahikawa2.pdf"},
+        {"t": "北海道新聞（文化の日の無料開放）", "u": "https://www.hokkaido-np.co.jp/article/1231927/"}
+      ]
+    },
+    {
+      "month": 11,
+      "date": "11月7日",
+      "title": "積雪11センチ",
+      "text": "旭川で積雪が11センチになり、街が白くなった。ここから春まで、雪とのつきあいが続く。",
+      "refs": [{"t": "気象庁（11月7日の最深積雪）", "u": "https://www.jma-net.go.jp/sapporo/tenki/kansoku/amedasrank/archives/index20261107mxsncarea.html"}],
+      "effect": {"rest": 1, "note": "雪かきで1回休み"}
     },
     {
       "month": 11,
@@ -478,6 +563,13 @@
     },
     {
       "month": 12,
+      "date": "12月12日〜",
+      "title": "美術館で「旭川のやきもの」展",
+      "text": "道立旭川美術館で、旭川の焼き物と、木の手仕事の作品を紹介する展覧会が始まった。",
+      "refs": [{"t": "北海道立旭川美術館", "u": "https://artmuseum.pref.hokkaido.lg.jp/abj/exhibition/program/325"}]
+    },
+    {
+      "month": 12,
       "date": "12月14日発表",
       "title": "冬のガーデンの予定が発表",
       "text": "2027年1月から、旭川駅の北側の広場で、天然氷のスケートリンクやイルミネーションを楽しめる「北彩都あさひかわ冬のガーデン」を開くことが発表された。",
@@ -491,9 +583,12 @@
       "refs": [{"t": "旭川市", "u": "https://www.city.asahikawa.hokkaido.jp/central_library/event/d084264.html"}]
     },
     {
-      "kind": "free",
-      "title": "大みそか",
-      "text": "一年おつかれさまでした。今年いちばん印象に残った旭川の出来事は？"
+      "kind": "holiday",
+      "month": 12,
+      "date": "12月31日",
+      "title": "大みそか・年越し",
+      "text": "年越しの瞬間を上川神社で迎え、カウントダウンをしてそのまま初詣をする人もいる。一年おつかれさまでした。今年いちばん印象に残った旭川の出来事は？",
+      "refs": [{"t": "北海道新聞（上川神社の年越し・動画）", "u": "https://www.hokkaido-np.co.jp/movies/detail/5293330281001/"}]
     }
   ]
 }
