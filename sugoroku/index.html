@@ -161,19 +161,19 @@
   .sq.goal .tt { display: block; font-size: .7rem; margin-top: 2px; }
   /* マスが小さいときは、番号と指示（+2 / -1 / 休 / 駅 / 戻）だけにする（詳しくはダイジェストとポップアップで） */
   #board.mini .sq .tt, #board.mini .sq .ef, #board.mini .sq .mo { display: none; }
-  #board.mini .sq .es { display: block; font-size: clamp(.55rem, calc(var(--cell) * .2), .8rem); font-weight: bold; line-height: 1.1; white-space: nowrap; }
+  #board.mini .sq .es { display: block; font-size: clamp(.55rem, calc(var(--cell) * .2), .8rem); font-weight: bold; line-height: 1; white-space: nowrap; }
   #board.mini .sq.fwd .es { color: var(--go); }
   #board.mini .sq.back .es, #board.mini .sq.rest .es { color: var(--warn); }
   #board.mini .sq.tostart .es { color: var(--danger); }
   #board.mini .sq.goal .tt { display: none; }
-  #board.mini .sq .no { font-size: clamp(.55rem, calc(var(--cell) * .19), .75rem); }
-  #board.mini .sq { padding: 2px 3px; }
+  #board.mini .sq .no { font-size: clamp(.55rem, calc(var(--cell) * .22), .8rem); line-height: 1; }
+  /* 小さいマスは、番号や記号をどれもマスの真ん中に置く（行の高さは 1 にして、上下のずれをなくす） */
+  #board.mini .sq { display: grid; place-items: center; padding: 0; line-height: 1; }
   /* 指示のあるマスと駅のマスは、番号を出さず記号（+2 / -1 / 休 / 戻 / 駅）だけを真ん中に大きめに出す */
-  #board.mini .sq.fwd, #board.mini .sq.back, #board.mini .sq.rest, #board.mini .sq.station { display: grid; place-items: center; padding: 0; }
   #board.mini .sq.fwd .no, #board.mini .sq.back .no, #board.mini .sq.rest .no, #board.mini .sq.station .no { display: none; }
   #board.mini .sq.fwd .es, #board.mini .sq.back .es, #board.mini .sq.rest .es, #board.mini .sq.station .es { font-size: clamp(.6rem, calc(var(--cell) * .26), .95rem); }
   #board.mini .sq.start .big, #board.mini .sq.goal .big { display: none; }
-  #board.mini .sq.start .small, #board.mini .sq.goal .small { display: block; font-size: 1.1rem; }
+  #board.mini .sq.start .small, #board.mini .sq.goal .small { display: block; font-size: 1.1rem; line-height: 1; }
   #board.mini .sq.fwd, #board.mini .sq.back, #board.mini .sq.rest { border-width: 3px; }
   #board.mini .sq.fwd { border-color: var(--go); }
   #board.mini .sq.back, #board.mini .sq.rest { border-color: var(--warn); }
@@ -215,7 +215,7 @@
   /* 凡例 */
   .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 12px; padding: 0; font-size: .8rem; color: var(--muted); }
   .legend li { display: flex; align-items: center; gap: 6px; }
-  .legend .sw { display: inline-grid; place-items: center; width: 26px; height: 22px; border-radius: 5px; border: 2px solid var(--line); background: var(--paper); font-size: .7rem; font-weight: bold; color: var(--text); }
+  .legend .sw { display: inline-grid; place-items: center; width: 28px; height: 24px; border-radius: 5px; border: 2px solid var(--line); background: var(--paper); font-size: .7rem; font-weight: bold; line-height: 1; color: var(--text); }
   .legend .sw-fwd { border-color: var(--go); background: var(--go-bg); color: var(--go); }
   .legend .sw-back { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
   .legend .sw-hol { background: var(--hol-bg); }
@@ -378,7 +378,7 @@
     <div>
     <ul class="legend" aria-label="マスの見かた">
       <li><span class="sw sw-fwd">+2</span>進む</li>
-      <li><span class="sw sw-back">-1</span>戻る</li>
+      <li><span class="sw sw-back">−1</span>戻る</li>
       <li><span class="sw sw-back">休</span>1回休み</li>
       <li><span class="sw sw-hol"></span>祝日・季節の話題</li>
       <li><span class="sw sw-free"></span>ひと休み（フリートーク）</li>
