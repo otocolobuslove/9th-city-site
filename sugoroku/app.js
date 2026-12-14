@@ -95,9 +95,98 @@
     $("count").textContent = data.squares.length;
     $("loading").hidden = true;
     $("start-form").hidden = false;
+    // 市の形の道順を探すのに少し時間がかかるので、スタート画面を出したあとに先に計算しておく
+    setTimeout(() => {
+      if (window.SUGOROKU_SHAPE && !shapeCache) shapeCache = { n: cells.length, layout: shapeLayout(window.SUGOROKU_SHAPE, cells.length) };
+    }, 50);
   }
 
   // ===== 盤面 =====
+  // 広い画面では旭川市の形（asahikawa-shape.js）にマスを敷き、狭い画面や形に収まらないときは四角に並べる
+  const SHAPE_MIN_PX = 640; // 盤面の幅がこれ以上なら市の形にする
+  // 区画のうち市内がこの割合以上ならマスを置ける。いくつか試して、道に使わない区画がいちばん少ないものを選ぶ
+  const SHAPE_FILLS = [0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6];
+  const MINI_CELL_PX = 60; // 市の形でマスがこれより小さいときは、見出しを出さず番号と月だけにする
+  let shapeCache = null; // { n, layout }
+
+  function insideFn(pts) {
+    return (x, y) => {
+      let c = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const [x1, y1] = pts[i], [x2, y2] = pts[j];
+        if ((y1 > y) !== (y2 > y) && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1) c = !c;
+      }
+      return c;
+    };
+  }
+
+  // 市の形を cols 列の区画に分け、隣り合う区画を一筆書きでたどる n マスの道順を探す。
+  // 市の形には枝分かれした部分があり、一筆書きでは全部の区画を通れないので、余った区画は飾りの「陸地」にする。
+  // 列の少ない（マスの大きい）ものから試し、道が見つかった列数とその次の列数のうち、余りがいちばん少ないものを使う
+  function shapeLayout(shape, n) {
+    let best = null, firstCols = 0;
+    for (let cols = 8; cols <= 26; cols++) {
+      if (firstCols && cols > firstCols + 1) break;
+      for (const fill of SHAPE_FILLS) {
+        const L = shapeTry(shape, n, cols, fill);
+        if (!L) continue;
+        firstCols ||= cols;
+        if (!best || L.land.length < best.land.length) best = L;
+      }
+    }
+    return best;
+  }
+
+  function shapeTry(shape, n, cols, fill) {
+    const inside = insideFn(shape.points);
+    {
+      const s = 1 / cols, rows = Math.ceil(shape.h / s);
+      {
+        const ok = new Set();
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+          let k = 0;
+          for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) if (inside((c + (a + 0.5) / 4) * s, (r + (b + 0.5) / 4) * s)) k++;
+          if (k / 16 >= fill) ok.add(r * cols + c);
+        }
+        if (ok.size < n) return null;
+        const nb = (i) => {
+          const r = Math.floor(i / cols), c = i % cols, out = [];
+          if (c > 0) out.push(i - 1);
+          if (c < cols - 1) out.push(i + 1);
+          if (r > 0) out.push(i - cols);
+          if (r < rows - 1) out.push(i + cols);
+          return out.filter((j) => ok.has(j));
+        };
+        // 端（隣の少ない区画）から始め、行き先の少ない区画を優先して深さ優先で探す
+        const starts = [...ok].sort((a, b) => nb(a).length - nb(b).length || a - b).slice(0, 12);
+        let budget = 20000;
+        const path = [], used = new Set();
+        const free = (j) => nb(j).filter((x) => !used.has(x)).length;
+        const dfs = () => {
+          if (path.length === n) return true;
+          if (--budget < 0) return false;
+          const next = nb(path[path.length - 1]).filter((j) => !used.has(j)).sort((a, b) => free(a) - free(b) || a - b);
+          for (const j of next) {
+            used.add(j); path.push(j);
+            if (dfs()) return true;
+            used.delete(j); path.pop();
+          }
+          return false;
+        };
+        for (const s0 of starts) {
+          path.length = 0; used.clear();
+          path.push(s0); used.add(s0);
+          if (dfs()) {
+            const xy = (i) => [i % cols, Math.floor(i / cols)];
+            return { cols, rows, pos: path.map(xy), land: [...ok].filter((i) => !used.has(i)).map(xy) };
+          }
+          if (budget < 0) break;
+        }
+      }
+    }
+    return null;
+  }
+
   function token(i) {
     const s = document.createElement("span");
     s.className = `tok s${i}`;
@@ -112,14 +201,109 @@
     return e.move > 0 ? `${e.move}マス進む` : `${-e.move}マス戻る`;
   }
 
-  let cols = 0;
+  function makeTile(idx) {
+    const c = cells[idx];
+    const el = document.createElement("div");
+    el.id = `sq${idx}`;
+    el.className = "sq";
+    if (c.start) { el.classList.add("start"); el.innerHTML = '<span class="big">スタート</span><span class="small">S</span>'; }
+    else if (c.goal) { el.classList.add("goal"); el.innerHTML = '<span class="big">ゴール</span><span class="small">G</span>'; }
+    else {
+      el.classList.add(c.kind);
+      el.tabIndex = 0;
+      el.setAttribute("role", "button");
+      el.setAttribute("aria-label", `${idx}マス目 ${c.month ? `${c.month}月 ` : ""}${c.title}（詳しく見る）`);
+      const no = document.createElement("span"); no.className = "no"; no.textContent = idx;
+      el.append(no);
+      if (c.month) { const mo = document.createElement("span"); mo.className = "mo"; mo.textContent = `${c.month}月`; el.append(mo); }
+      const tt = document.createElement("span"); tt.className = "tt"; tt.textContent = c.title;
+      el.append(tt);
+      if (c.effect) {
+        el.classList.add(c.effect.rest ? "rest" : c.effect.move > 0 ? "fwd" : "back");
+        const ef = document.createElement("span"); ef.className = "ef"; ef.textContent = effectLabel(c.effect);
+        el.append(ef);
+      }
+    }
+    const toks = document.createElement("span"); toks.className = "toks";
+    el.append(toks);
+    return el;
+  }
+
+  let boardKey = "";
   function layoutBoard(force) {
-    const w = $("board").clientWidth || 900;
-    const c = Math.max(3, Math.min(8, Math.floor((w + 6) / (MIN_CELL_PX + 6))));
-    if (c === cols && !force) return;
-    cols = c;
+    // 市の形の盤面は幅を指定しているので、入れ物（親要素）の幅で決める
+    const w = $("board").parentElement.clientWidth || 900;
+    const shape = window.SUGOROKU_SHAPE;
+    let L = null;
+    if (shape && w >= SHAPE_MIN_PX) {
+      if (!shapeCache || shapeCache.n !== cells.length) shapeCache = { n: cells.length, layout: shapeLayout(shape, cells.length) };
+      L = shapeCache.layout;
+    }
+    if (L) {
+      // 盤面全体が画面の高さに収まる大きさにする
+      const cell = Math.floor(Math.min(w / L.cols, (window.innerHeight - 24) / L.rows));
+      const key = `shape:${cell}`;
+      if (key === boardKey && !force) return;
+      boardKey = key;
+      drawShapeBoard(L, cell);
+    } else {
+      const c = Math.max(3, Math.min(8, Math.floor((w + 6) / (MIN_CELL_PX + 6))));
+      const key = `grid:${c}`;
+      if (key === boardKey && !force) return;
+      boardKey = key;
+      drawGridBoard(c);
+    }
+    renderTokens();
+    document.querySelectorAll(".sq.landed").forEach((t) => t.classList.remove("landed"));
+    if (st?.landed != null) $(`sq${st.landed}`)?.classList.add("landed");
+  }
+
+  function drawShapeBoard(L, cell) {
+    const GAP = Math.max(3, Math.round(cell * 0.06)); // マスどうしのすき間（道が見えるように）
+    const board = $("board");
+    const shape = window.SUGOROKU_SHAPE;
+    board.textContent = "";
+    board.className = "shape";
+    board.classList.toggle("mini", cell < MINI_CELL_PX);
+    const W = L.cols * cell, H = L.rows * cell;
+    board.style.width = `${W}px`;
+    board.style.height = `${H}px`;
+    board.style.setProperty("--cell", `${cell}px`);
+    // 市の輪郭と、マスをつなぐ道
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute("aria-hidden", "true");
+    const outline = document.createElementNS(svgNS, "polygon");
+    outline.setAttribute("class", "outline");
+    outline.setAttribute("points", shape.points.map(([x, y]) => `${(x * W).toFixed(1)},${(y * W).toFixed(1)}`).join(" "));
+    const route = document.createElementNS(svgNS, "polyline");
+    route.setAttribute("class", "route");
+    route.setAttribute("points", L.pos.map(([c, r]) => `${(c + 0.5) * cell},${(r + 0.5) * cell}`).join(" "));
+    svg.append(outline, route);
+    board.append(svg);
+    for (const [c, r] of L.land) {
+      const el = document.createElement("div");
+      el.className = "land";
+      el.style.left = `${c * cell + GAP}px`;
+      el.style.top = `${r * cell + GAP}px`;
+      el.style.width = el.style.height = `${cell - GAP * 2}px`;
+      board.append(el);
+    }
+    L.pos.forEach(([c, r], idx) => {
+      const el = makeTile(idx);
+      el.style.left = `${c * cell + GAP}px`;
+      el.style.top = `${r * cell + GAP}px`;
+      el.style.width = el.style.height = `${cell - GAP * 2}px`;
+      board.append(el);
+    });
+  }
+
+  function drawGridBoard(cols) {
     const board = $("board");
     board.textContent = "";
+    board.className = "grid";
+    board.style.width = board.style.height = "";
     board.style.setProperty("--cols", cols);
     const rows = Math.ceil(cells.length / cols);
     for (let r = 0; r < rows; r++) {
@@ -129,39 +313,18 @@
       for (let k = 0; k < cols; k++) items.push(r * cols + k);
       if (r % 2) items.reverse(); // 蛇行させる（奇数行は右から左）
       for (const idx of items) {
-        const el = document.createElement("div");
-        if (idx >= cells.length) { el.className = "sq empty"; row.append(el); continue; }
-        const c = cells[idx];
-        el.id = `sq${idx}`;
-        el.className = "sq";
-        if (c.start) { el.classList.add("start"); el.append("スタート"); }
-        else if (c.goal) { el.classList.add("goal"); el.append("ゴール"); }
-        else {
-          el.classList.add(c.kind);
-          const no = document.createElement("span"); no.className = "no"; no.textContent = idx;
-          el.append(no);
-          if (c.month) { const mo = document.createElement("span"); mo.className = "mo"; mo.textContent = `${c.month}月`; el.append(mo); }
-          const tt = document.createElement("span"); tt.className = "tt"; tt.textContent = c.title;
-          el.append(tt);
-          if (c.effect) {
-            el.classList.add(c.effect.rest ? "rest" : c.effect.move > 0 ? "fwd" : "back");
-            const ef = document.createElement("span"); ef.className = "ef"; ef.textContent = effectLabel(c.effect);
-            el.append(ef);
-          }
-        }
+        if (idx >= cells.length) { const el = document.createElement("div"); el.className = "sq empty"; row.append(el); continue; }
+        const el = makeTile(idx);
         if (idx < goal) {
           const last = (idx + 1) % cols === 0;
           const ar = document.createElement("span"); ar.className = "arrow"; ar.setAttribute("aria-hidden", "true");
           ar.textContent = last ? "↓" : r % 2 ? "←" : "→";
           el.append(ar);
         }
-        const toks = document.createElement("span"); toks.className = "toks";
-        el.append(toks);
         row.append(el);
       }
       board.append(row);
     }
-    renderTokens();
   }
 
   // 横に並べる画面（盤面の横にサイコロと出来事を固定）では、動いているコマが見えるように盤面をスクロールする
@@ -233,29 +396,77 @@
   };
 
   // ===== 出来事の表示 =====
-  function showEvent(idx, extra) {
+  // マスの説明（止まったマスの表示と、マスを押したときのポップアップで共通）
+  function buildDetail(idx, extra) {
     const c = cells[idx];
-    $("event-empty").hidden = true;
-    $("event").hidden = false;
-    $("ev-month").textContent = c.month ? `${c.month}月` : "";
-    $("ev-date").textContent = c.date || "";
-    $("ev-no").textContent = `${idx}マス目` + (c.kind === "holiday" ? "・祝日/季節" : c.kind === "free" ? "・空白マス" : "");
-    $("ev-title").textContent = c.title;
-    $("ev-text").textContent = c.text;
-    const ef = $("ev-effect");
-    ef.hidden = !c.effect && !extra;
-    ef.textContent = [c.effect ? `【${effectLabel(c.effect)}】${c.effect.note}` : "", extra || ""].filter(Boolean).join(" ");
-    const refs = $("ev-refs");
-    refs.textContent = "";
-    for (const r of c.refs || []) {
-      const li = document.createElement("li");
-      const a = document.createElement("a");
-      a.href = r.u; a.textContent = r.t; a.target = "_blank"; a.rel = "noopener";
-      li.append("出典：", a);
-      refs.append(li);
+    const box = document.createDocumentFragment();
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const head = el("div", "ev-head");
+    if (c.month) head.append(el("span", "ev-month", `${c.month}月`));
+    if (c.date) head.append(el("span", "ev-date", c.date));
+    head.append(el("span", "ev-date", `${idx}マス目` + (c.kind === "holiday" ? "・祝日/季節" : c.kind === "free" ? "・空白マス" : "")));
+    box.append(head, el("h3", null, c.title), el("p", null, c.text));
+    const ef = [c.effect ? `【${effectLabel(c.effect)}】${c.effect.note}` : "", extra || ""].filter(Boolean).join(" ");
+    if (ef) box.append(el("p", "ev-effect", ef));
+    if (c.refs?.length) {
+      const ul = el("ul", "ev-refs");
+      for (const r of c.refs) {
+        const li = el("li");
+        const a = el("a", null, r.t);
+        a.href = r.u; a.target = "_blank"; a.rel = "noopener";
+        li.append("出典：", a);
+        ul.append(li);
+      }
+      box.append(ul);
     }
+    return box;
+  }
+
+  function showEvent(idx, extra) {
+    $("event-empty").hidden = true;
+    const ev = $("event");
+    ev.hidden = false;
+    ev.replaceChildren(buildDetail(idx, extra));
+    if (st) st.landed = idx;
     document.querySelectorAll(".sq.landed").forEach((t) => t.classList.remove("landed"));
     $(`sq${idx}`)?.classList.add("landed");
+  }
+
+  // ===== マスの説明（マウスを乗せるとダイジェスト、押すとポップアップ） =====
+  function squareIndex(target) {
+    const sq = target.closest?.(".sq[role=button]");
+    return sq ? Number(sq.id.slice(2)) : null;
+  }
+
+  function showTip(idx, anchor) {
+    const c = cells[idx];
+    const tip = $("tip");
+    const text = c.text.length > 60 ? `${c.text.slice(0, 60)}…` : c.text;
+    tip.replaceChildren();
+    const h = document.createElement("b");
+    h.textContent = `${idx}. ${c.date ? `${c.date} ` : c.month ? `${c.month}月 ` : ""}${c.title}`;
+    const p = document.createElement("span");
+    p.textContent = text;
+    tip.append(h, p);
+    if (c.effect) { const e = document.createElement("em"); e.textContent = effectLabel(c.effect); tip.append(e); }
+    const more = document.createElement("small"); more.textContent = "押すと詳しく見られます"; tip.append(more);
+    tip.hidden = false;
+    // マスの上（入らなければ下）に出す
+    const r = anchor.getBoundingClientRect();
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let x = Math.min(Math.max(8, r.left + r.width / 2 - tw / 2), window.innerWidth - tw - 8);
+    let y = r.top - th - 8;
+    if (y < 8) y = r.bottom + 8;
+    tip.style.left = `${x}px`;
+    tip.style.top = `${y}px`;
+  }
+  const hideTip = () => { $("tip").hidden = true; };
+
+  function openDetail(idx) {
+    hideTip();
+    const dlg = $("sqdlg");
+    $("sqdlg-body").replaceChildren(buildDetail(idx));
+    dlg.showModal();
   }
 
   function sqLabel(idx) {
@@ -433,11 +644,41 @@
 
   $("to-start").addEventListener("click", toStart);
   $("to-start-2").addEventListener("click", toStart);
+  // マスの説明
+  const board = $("board");
+  board.addEventListener("mouseover", (e) => {
+    const idx = squareIndex(e.target);
+    if (idx != null) showTip(idx, $(`sq${idx}`));
+  });
+  board.addEventListener("mouseleave", hideTip);
+  board.addEventListener("mouseout", (e) => { if (squareIndex(e.relatedTarget ?? document.body) == null) hideTip(); });
+  board.addEventListener("focusin", (e) => {
+    const idx = squareIndex(e.target);
+    if (idx != null) showTip(idx, e.target);
+  });
+  board.addEventListener("focusout", hideTip);
+  board.addEventListener("click", (e) => {
+    const idx = squareIndex(e.target);
+    if (idx != null) openDetail(idx);
+  });
+  board.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const idx = squareIndex(e.target);
+    if (idx == null) return;
+    e.preventDefault();
+    openDetail(idx);
+  });
+  $("sqdlg-close").addEventListener("click", () => $("sqdlg").close());
+  // ポップアップの外側（背景）を押したら閉じる
+  $("sqdlg").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+  window.addEventListener("scroll", hideTip, { passive: true });
+
   // ボタン以外にフォーカスがあるときも、Space・Enter でサイコロを振れるようにする
   document.addEventListener("keydown", (e) => {
     if ($("play").hidden || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key !== " " && e.key !== "Enter") return;
-    if (e.target.closest?.("button, a, input, textarea, select")) return;
+    if ($("sqdlg").open) return;
+    if (e.target.closest?.("button, a, input, textarea, select, [role=button]")) return;
     e.preventDefault();
     onRoll();
   });
