@@ -84,54 +84,94 @@
       $("load-error").hidden = false;
       return;
     }
-    cells = [{ start: true }, ...data.squares.map((s) => {
+    const squares = data.squares.map((s) => {
       const kind = s.kind ?? "event";
       return kind === "free" ? { ...s, kind, title: s.title || FREE_TITLE, text: s.text || FREE_TEXT } : { ...s, kind };
-    }), { goal: true }];
+    });
+    // 駅のマスを入れた道順（市の形がなければ、出来事のマスだけを並べる）
+    if (window.SUGOROKU_SHAPE) {
+      track = trackLayout(window.SUGOROKU_SHAPE, squares);
+      cells = track.cells;
+    } else {
+      cells = [{ start: true }, ...squares, { goal: true }];
+    }
     goal = cells.length - 1;
     document.title = data.title;
     $("title").textContent = data.title;
     $("year-a").textContent = data.year ?? entry.year;
-    $("count").textContent = data.squares.length;
+    $("count").textContent = cells.length - 2;
     $("loading").hidden = true;
     $("start-form").hidden = false;
-    // マスの位置と鉄道の駅のマスを決める（四角に並べるときも、鉄道の駅のマスはこれで決める）
-    if (window.SUGOROKU_SHAPE) track = trackLayout(window.SUGOROKU_SHAPE, data.squares);
   }
 
   // ===== 盤面 =====
-  // 広い画面では、旭川市の輪郭（asahikawa-shape.js）の上にマスを右回りに並べ、旭川駅をスタートとゴールにする。
-  // 狭い画面（スマホ）では四角に並べる。鉄道のショートカットは、どちらの並べ方でも同じマスで使える
+  // 広い画面では、旭川市の輪郭（asahikawa-shape.js）の上にマスを右回りに並べる。狭い画面（スマホ）では四角に並べる。
+  // マスの順（駅のマスを入れる場所）はどちらも同じ
   const SHAPE_MIN_PX = 640; // 盤面の入れ物の幅がこれ以上なら市の形にする
   const MINI_CELL_PX = 60; // マスがこれより小さいときは、見出しと月を出さず、番号と指示（+2 / -1 / 休）だけにする
   let track = null; // trackLayout() の結果
-  // 鉄道：駅のマスにサイコロで止まったら、もう一度サイコロを振り、この目が出たら旭川駅を通って次の駅（なければゴール）まで乗る
-  const RAIL_FACES = [5, 6];
-  const RAIL_MIN_GAP = 5; // これより近い次の駅へは乗らず、その先の駅（またはゴール）まで乗る
 
-  // 輪郭上の100か所をつないだ線から、マスの数だけ等間隔に位置を取る。スタートとゴールは旭川駅のそばに置く。
-  // 市の境界どうしが近い所（くびれや入り江）ではマスが重なるので、重なるマスどうしを少しずつ押し離す。
-  // 位置は横幅を 1 とした座標。size はマスの大きさ（同じ座標の単位）
+  // 道順を決める。スタートは旭川駅。石北本線で市の東の端（1マス目）へ行き、市の境界に沿って右回りに一周して、
+  // 宗谷本線の駅（ゴール）に着く。途中の富良野線・函館本線の駅は「振り出しに戻る」マス。
+  // 出来事のマスは、駅のマスのあいだに月の順に並べる。
+  // 戻り値：cells（[スタート, 1マス目, ...マス, ゴール]）と、市の形の盤面での位置 pos（横幅を 1 とした座標）・マスの大きさ size
   function trackLayout(shape, squares) {
-    const n = squares.length;
     const slots = shape.track;
+    const L = slots.length;
     const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-    const seg = slots.map((p, i) => dist(p, slots[(i + 1) % slots.length]));
+    const seg = slots.map((p, i) => dist(p, slots[(i + 1) % L]));
     const total = seg.reduce((x, y) => x + y, 0);
-    const pick = [];
-    for (let k = 0, i = 0, acc = 0; k < n; k++) {
-      const target = (k * total) / n;
-      while (acc + seg[i] < target) acc += seg[i++];
-      const a = slots[i], b = slots[(i + 1) % slots.length], f = (target - acc) / seg[i];
-      pick.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+    const cum = [0];
+    for (let i = 0; i < L; i++) cum.push(cum[i] + seg[i]);
+    // 点に最も近い、線の上の位置（始めからの長さ）
+    const along = (q) => {
+      let best = 0, bd = Infinity;
+      for (let i = 0; i < L; i++) {
+        const a = slots[i], b = slots[(i + 1) % L];
+        const dx = b[0] - a[0], dy = b[1] - a[1];
+        const f = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+        const d = dist(q, [a[0] + dx * f, a[1] + dy * f]);
+        if (d < bd) { bd = d; best = cum[i] + seg[i] * f; }
+      }
+      return best;
+    };
+    const at = (t) => {
+      t = ((t % total) + total) % total;
+      let i = 0;
+      while (i < L - 1 && cum[i + 1] < t) i++;
+      const a = slots[i], b = slots[(i + 1) % L], f = (t - cum[i]) / seg[i];
+      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    };
+    const role = (r) => shape.rails.filter((x) => x.role === r);
+    const first = role("first")[0], last = role("goal")[0];
+    const t0 = along([first.x, first.y]);
+    const span = (((along([last.x, last.y]) - t0) % total) + total) % total; // 右回り（線の向き）に測る
+    const backs = role("back");
+    const m = squares.length + backs.length; // 1マス目とゴールのあいだのマス
+    // 振り出しに戻るマスの番号（1マス目を 0 として数えた位置）
+    const used = new Set();
+    const backAt = new Map();
+    for (const r of backs) {
+      let k = Math.round(((((along([r.x, r.y]) - t0) % total) + total) % total / span) * (m + 1));
+      k = Math.max(1, Math.min(m, k));
+      while (used.has(k)) k = k < m ? k + 1 : 1;
+      used.add(k);
+      backAt.set(k, r);
     }
-    const size = (total / n) * 0.82;
-    const sx = shape.station.x, sy = shape.station.y;
-    const start = [sx - size * 0.62, sy], end = [sx + size * 0.62, sy];
+    const stationCell = (r) => ({ kind: "station", role: r.role, line: r.line, title: `${r.line} ${r.station}`, text: r.text, refs: r.refs });
+    const cells = [{ start: true }, stationCell(first)];
+    let q = 0;
+    for (let k = 1; k <= m; k++) cells.push(backAt.has(k) ? stationCell(backAt.get(k)) : squares[q++]);
+    cells.push({ ...stationCell(last), goal: true });
+
+    // 位置：1マス目からゴールまで等間隔。境界どうしが近い所で重なるマスは、少しずつ押し離す
+    const pick = Array.from({ length: m + 2 }, (_, k) => at(t0 + (span * k) / (m + 1)));
+    const size = (span / (m + 1)) * 0.82;
+    const start = [shape.station.x, shape.station.y];
     const home = pick.map((p) => p.slice());
-    // マスは正方形なので、縦か横のどちらかで、中心どうしをこれ以上離す
-    const need = size * 1.1;
-    const all = [...pick, start, end]; // スタートとゴールは動かさない
+    const need = size * 1.1; // マスは正方形なので、縦か横のどちらかで、中心どうしをこれ以上離す
+    const n = pick.length;
+    const all = [...pick, start]; // スタートは動かさない
     for (let it = 0; it < 500; it++) {
       for (let i = 0; i < n; i++) {
         for (let j = i + 1; j < all.length; j++) {
@@ -151,26 +191,7 @@
         pick[i][1] += (home[i][1] - pick[i][1]) * 0.02;
       }
     }
-    const pos = [start, ...pick, end];
-    // 鉄道：境界の点にいちばん近い、指示のないマスを駅のマスにし、道順の順に並べる。乗った先（to）は次の駅か、ゴール（旭川駅）
-    const rails = shape.rails.map((r) => {
-      let best = 1, bd = Infinity;
-      pick.forEach((p, k) => {
-        const d = dist(p, [r.x, r.y]);
-        if (d < bd && !squares[k].effect) { bd = d; best = k + 1; }
-      });
-      return { ...r, sq: best };
-    }).sort((a, b) => a.sq - b.sq);
-    for (const r of rails) {
-      const next = rails.find((o) => o.sq >= r.sq + RAIL_MIN_GAP);
-      r.to = next ? next.sq : n + 1;
-      r.toName = next ? `${next.name}の駅` : `${shape.station.name}（ゴール）`;
-    }
-    return { pos, size, rails };
-  }
-
-  function railAt(idx) {
-    return track?.rails.find((r) => r.sq === idx) || null;
+    return { cells, pos: [start, ...pick], size };
   }
 
   function token(i) {
@@ -199,13 +220,21 @@
     el.id = `sq${idx}`;
     el.className = "sq";
     if (c.start) { el.classList.add("start"); el.innerHTML = '<span class="big">スタート</span><span class="small">S</span>'; }
-    else if (c.goal) { el.classList.add("goal"); el.innerHTML = '<span class="big">ゴール</span><span class="small">G</span>'; }
-    else {
+    else if (c.goal) {
+      el.classList.add("goal");
+      el.innerHTML = '<span class="big">ゴール</span><span class="small">G</span>';
+      if (c.title) {
+        const tt = document.createElement("span"); tt.className = "tt"; tt.textContent = c.title;
+        el.append(tt);
+        el.tabIndex = 0;
+        el.setAttribute("role", "button");
+        el.setAttribute("aria-label", `ゴール ${c.title}（詳しく見る）`);
+      }
+    } else {
       el.classList.add(c.kind);
       el.tabIndex = 0;
       el.setAttribute("role", "button");
-      const rail = railAt(idx);
-      el.setAttribute("aria-label", `${idx}マス目 ${c.month ? `${c.month}月 ` : ""}${c.title}${rail ? `（${rail.name}の駅）` : ""}（詳しく見る）`);
+      el.setAttribute("aria-label", `${idx}マス目 ${c.month ? `${c.month}月 ` : ""}${c.title}${c.role === "back" ? "（振り出しに戻る）" : ""}（詳しく見る）`);
       const no = document.createElement("span"); no.className = "no"; no.textContent = idx;
       el.append(no);
       if (c.month) { const mo = document.createElement("span"); mo.className = "mo"; mo.textContent = `${c.month}月`; el.append(mo); }
@@ -214,16 +243,17 @@
         const es = document.createElement("span"); es.className = "es"; es.textContent = effectShort(c.effect);
         el.append(es);
       }
-      if (rail) {
-        el.classList.add("rail");
-        const rs = document.createElement("span"); rs.className = "rs"; rs.textContent = "駅"; rs.title = `${rail.name}の駅`;
-        el.append(rs);
+      if (c.kind === "station") {
+        // 駅のマス。小さいマスでは「駅」（1マス目）か「戻」（振り出しに戻る）だけを出す
+        el.classList.add(c.role === "back" ? "tostart" : "first");
+        const es = document.createElement("span"); es.className = "es"; es.textContent = c.role === "back" ? "戻" : "駅";
+        el.append(es);
       }
-      if (!c.effect && !rail) el.classList.add("plain");
       const tt = document.createElement("span"); tt.className = "tt"; tt.textContent = c.title;
       el.append(tt);
-      if (c.effect) {
-        const ef = document.createElement("span"); ef.className = "ef"; ef.textContent = effectLabel(c.effect);
+      const label = c.effect ? effectLabel(c.effect) : c.role === "back" ? "振り出しに戻る" : "";
+      if (label) {
+        const ef = document.createElement("span"); ef.className = "ef"; ef.textContent = label;
         el.append(ef);
       }
     }
@@ -280,17 +310,19 @@
     const pts = (list) => list.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(" ");
     const svg = mk("svg", { viewBox: `0 0 ${W} ${H}`, "aria-hidden": "true" });
     svg.append(mk("polygon", { class: "outline", points: pts(shape.points) }));
-    // 鉄道（旭川駅から各方面へ。向きの目安）
+    // 鉄道（旭川駅から、市の境界の駅のマスへ。線路の向きの目安）
     const st0 = [shape.station.x, shape.station.y];
-    for (const r of track.rails) {
-      const p = track.pos[r.sq];
+    for (let idx = 1; idx < cells.length; idx++) {
+      const r = cells[idx];
+      if (r.kind !== "station") continue;
+      const p = track.pos[idx];
       svg.append(mk("line", { class: "rail-bed", x1: X(st0[0]), y1: Y(st0[1]), x2: X(p[0]), y2: Y(p[1]) }));
       svg.append(mk("line", { class: "rail-tie", x1: X(st0[0]), y1: Y(st0[1]), x2: X(p[0]), y2: Y(p[1]) }));
       const tx = st0[0] + (p[0] - st0[0]) * 0.55, ty = st0[1] + (p[1] - st0[1]) * 0.55;
-      svg.append(mk("text", { class: "rail-name", x: X(tx), y: Y(ty) - 6, "text-anchor": "middle" }, r.name));
+      svg.append(mk("text", { class: "rail-name", x: X(tx), y: Y(ty) - 6, "text-anchor": "middle" }, r.line));
     }
-    // 道順（スタート → 輪郭を右回りに一周 → ゴール）
-    svg.append(mk("polyline", { class: "route", points: pts(track.pos) }));
+    // 道順（1マス目 → 輪郭を右回りに → ゴール。スタートから1マス目へは石北本線）
+    svg.append(mk("polyline", { class: "route", points: pts(track.pos.slice(1)) }));
     svg.append(mk("text", { class: "station-name", x: X(st0[0]), y: Y(st0[1]) + cell * 0.6 + 16, "text-anchor": "middle" }, shape.station.name));
     board.append(svg);
     track.pos.forEach(([x, y], idx) => {
@@ -374,7 +406,7 @@
       return;
     }
     b.classList.remove("stop");
-    b.textContent = st.rail ? `${who}${st.rail.name}のサイコロを振る` : p.rest ? `${p.name}は1回休み（次へ）` : `${who}サイコロを振る`;
+    b.textContent = p.rest ? `${p.name}は1回休み（次へ）` : `${who}サイコロを振る`;
     b.disabled = st.busy;
   }
 
@@ -407,12 +439,11 @@
     const head = el("div", "ev-head");
     if (c.month) head.append(el("span", "ev-month", `${c.month}月`));
     if (c.date) head.append(el("span", "ev-date", c.date));
-    head.append(el("span", "ev-date", `${idx}マス目` + (c.kind === "holiday" ? "・祝日/季節" : c.kind === "free" ? "・空白マス" : "")));
+    head.append(el("span", "ev-date", (c.goal ? "ゴール" : `${idx}マス目`) + (c.kind === "holiday" ? "・祝日/季節" : c.kind === "free" ? "・空白マス" : c.kind === "station" ? "・市の境界の駅" : "")));
     box.append(head, el("h3", null, c.title), el("p", null, c.text));
-    const ef = [c.effect ? `【${effectLabel(c.effect)}】${c.effect.note}` : "", extra || ""].filter(Boolean).join(" ");
+    const note = c.effect ? `【${effectLabel(c.effect)}】${c.effect.note}` : c.role === "back" ? `【振り出しに戻る】${c.line}で旭川駅（スタート）へ戻る` : "";
+    const ef = [note, extra || ""].filter(Boolean).join(" ");
     if (ef) box.append(el("p", "ev-effect", ef));
-    const rail = railAt(idx);
-    if (rail) box.append(el("p", "ev-rail", `【${rail.name}の駅】止まったらもう一度サイコロを振り、${RAIL_FACES.join("か")}が出たら旭川駅を通って${rail.toName}（${rail.to > cells.length - 2 ? "ゴール" : `${rail.to}マス目`}）へ。`));
     if (c.refs?.length) {
       const ul = el("ul", "ev-refs");
       for (const r of c.refs) {
@@ -449,11 +480,12 @@
     const text = c.text.length > 60 ? `${c.text.slice(0, 60)}…` : c.text;
     tip.replaceChildren();
     const h = document.createElement("b");
-    h.textContent = `${idx}. ${c.date ? `${c.date} ` : c.month ? `${c.month}月 ` : ""}${c.title}`;
+    h.textContent = `${c.goal ? "ゴール" : idx}. ${c.date ? `${c.date} ` : c.month ? `${c.month}月 ` : ""}${c.title}`;
     const p = document.createElement("span");
     p.textContent = text;
     tip.append(h, p);
-    if (c.effect) { const e = document.createElement("em"); e.textContent = effectLabel(c.effect); tip.append(e); }
+    const label = c.effect ? effectLabel(c.effect) : c.role === "back" ? "振り出しに戻る" : "";
+    if (label) { const e = document.createElement("em"); e.textContent = label; tip.append(e); }
     const more = document.createElement("small"); more.textContent = "押すと詳しく見られます"; tip.append(more);
     tip.hidden = false;
     // マスの上（入らなければ下）に出す
@@ -493,7 +525,7 @@
     if (st?.rolling) clearInterval(st.rolling);
     st = {
       players: Array.from({ length: 1 + cpu }, (_, i) => ({ name: PLAYER_NAMES[i], cpu: i > 0, pos: 0, rest: 0 })),
-      turn: 0, busy: false, over: false, rolling: null, rail: null,
+      turn: 0, busy: false, over: false, rolling: null,
     };
     $("log").textContent = "";
     $("msg").textContent = "";
@@ -536,7 +568,7 @@
     if (st.busy) return;
     const i = st.turn;
     const p = st.players[i];
-    if (p.rest && !st.rail) {
+    if (p.rest) {
       p.rest--;
       $("msg").textContent = `${p.name}は1回休み。`;
       addLog(i, "1回休み");
@@ -567,40 +599,7 @@
     $("die").classList.remove("rolling");
     const n = rand6();
     showDie(n);
-    if (st.rail) rideRail(n);
-    else advance(n);
-  }
-
-  // 鉄道のサイコロ：決まった目なら、旭川駅を通って次の駅（なければゴール）まで乗る
-  async function rideRail(n) {
-    const g = st;
-    const i = g.turn;
-    const p = g.players[i];
-    const rail = g.rail;
-    g.rail = null;
-    renderButton();
-    if (!RAIL_FACES.includes(n)) {
-      $("msg").textContent = `${n} が出た。${rail.name}には乗れなかった…`;
-      addLog(i, `${rail.name}のサイコロ ${n} → 乗れず`);
-    } else {
-      $("msg").textContent = `${n} が出た！ ${rail.name}に乗って、旭川駅経由で${rail.toName}へ！`;
-      const from = p.pos;
-      await sleep(EFFECT_WAIT_MS);
-      if (st !== g) return;
-      p.pos = rail.to;
-      render();
-      follow(p.pos);
-      if (p.pos >= goal) {
-        showEvent(from, `→ ${rail.name}で旭川駅へ。そのままゴール！`);
-        return finish(i, `${rail.name}のサイコロ ${n} → 旭川駅でゴール！`);
-      }
-      // 乗った先のマスの指示は使わない（マスの指示と同じ決まり）
-      showEvent(p.pos, `（${rail.name}で${from}マス目から到着）`);
-      addLog(i, `${rail.name}のサイコロ ${n} → ${sqLabel(p.pos)}`);
-    }
-    nextTurn();
-    g.busy = false;
-    render();
+    advance(n);
   }
 
   async function advance(n) {
@@ -613,7 +612,7 @@
     await moveBy(g, p, n);
     if (st !== g) return;
 
-    if (p.pos >= goal) return finish(i, `${n} → ゴール！`);
+    if (p.pos >= goal) return finish(i, `${n} → ゴール！${goalRide()}`);
     const c = cells[p.pos];
     showEvent(p.pos);
     addLog(i, `${n} → ${sqLabel(p.pos)}`);
@@ -628,23 +627,30 @@
       if (st !== g) return;
       if (p.pos >= goal) {
         showEvent(from, "→ そのままゴール！");
-        return finish(i, `${effectLabel(c.effect)} → ゴール！`);
+        return finish(i, `${effectLabel(c.effect)} → ゴール！${goalRide()}`);
       }
       const to = sqLabel(p.pos);
       showEvent(from, `→ ${to}へ`);
       addLog(i, `${effectLabel(c.effect)} → ${to}`);
-    } else if (railAt(p.pos)) {
-      // 駅のマス：同じ人がもう一度サイコロを振る
-      st.rail = railAt(p.pos);
-      st.busy = false;
-      $("msg").textContent = `${st.rail.name}の駅！ もう一度サイコロを振って、${RAIL_FACES.join("か")}が出たら${st.rail.toName}へ`;
-      render(); // CPU も、ふだんの番と同じく押すまで振らない
-      return;
+    } else if (c.role === "back") {
+      // 振り出しに戻る：電車で旭川駅（スタート）へ
+      $("msg").textContent = `${c.line}で旭川駅へ戻る…`;
+      await sleep(EFFECT_WAIT_MS);
+      if (st !== g) return;
+      const from = p.pos;
+      p.pos = 0;
+      render();
+      follow(0);
+      showEvent(from, "→ 旭川駅（スタート）へ戻った");
+      addLog(i, `振り出しに戻る（${c.line}で旭川駅へ）`);
     }
     nextTurn();
     st.busy = false;
     render();
   }
+
+  // ゴールの駅から旭川駅へ帰る一言
+  const goalRide = () => (cells[goal].line ? `（${cells[goal].line}で旭川駅へ）` : "");
 
   function finish(winner, logText) {
     st.over = true;
@@ -652,7 +658,8 @@
     const w = st.players[winner];
     w.pos = goal;
     addLog(winner, logText);
-    $("msg").textContent = `${w.name}がゴール！`;
+    $("msg").textContent = `${w.name}がゴール！${goalRide()}`;
+    if (cells[goal].title) showEvent(goal);
     render();
     const ranking = st.players
       .map((p, i) => ({ p, i }))

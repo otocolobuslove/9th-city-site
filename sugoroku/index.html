@@ -131,21 +131,26 @@
   #board.shape .sq.start, #board.shape .sq.goal { font-size: .8rem; padding: 2px; }
   /* 指示の短い表示（+2 / -1 / 休）と駅のしるし。ふつうの大きさのマスでは、指示は下の文で出すので短い表示は出さない */
   .sq .es { display: none; }
-  .sq .rs { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 4px; background: var(--muted); color: var(--paper); font-size: .65rem; font-weight: bold; }
-  .sq.rail { border-style: double; border-width: 4px; }
-  /* マスが小さいときは、番号と指示（+2 / -1 / 休 / 駅）だけにする（詳しくはダイジェストとポップアップで） */
+  /* 市の境界の駅のマス（1マス目・振り出しに戻る・ゴール） */
+  .sq.station { border-style: double; border-width: 4px; }
+  .sq.station .tt { color: var(--title); }
+  .sq.tostart { border-color: var(--danger); background: var(--danger-bg); }
+  .sq.tostart .ef { color: var(--danger); }
+  .sq.goal .tt { display: block; font-size: .7rem; margin-top: 2px; }
+  /* マスが小さいときは、番号と指示（+2 / -1 / 休 / 駅 / 戻）だけにする（詳しくはダイジェストとポップアップで） */
   #board.mini .sq .tt, #board.mini .sq .ef, #board.mini .sq .mo { display: none; }
   #board.mini .sq .es { display: block; font-size: 1rem; font-weight: bold; line-height: 1.1; }
   #board.mini .sq.fwd .es { color: var(--go); }
   #board.mini .sq.back .es, #board.mini .sq.rest .es { color: var(--warn); }
-  #board.mini .sq .rs { display: block; width: max-content; margin: 1px 0 0; font-size: .6rem; }
+  #board.mini .sq.tostart .es { color: var(--danger); }
+  #board.mini .sq.goal .tt { display: none; }
   #board.mini .sq .no { font-size: .75rem; }
   #board.mini .sq.start .big, #board.mini .sq.goal .big { display: none; }
   #board.mini .sq.start .small, #board.mini .sq.goal .small { display: block; font-size: 1.1rem; }
   #board.mini .sq.fwd, #board.mini .sq.back, #board.mini .sq.rest { border-width: 3px; }
   #board.mini .sq.fwd { border-color: var(--go); }
   #board.mini .sq.back, #board.mini .sq.rest { border-color: var(--warn); }
-  #board.mini .sq.rail { border-width: 4px; }
+  #board.mini .sq.station { border-width: 4px; }
 
   /* ダイジェストとポップアップ */
   #tip {
@@ -259,7 +264,7 @@
           <li>サイコロを振って進み、止まったマスに書かれた<span id="year-a">2026</span>年の旭川市の出来事を振り返ります。マスは「スタート」から月の順に並んでいます（全<span id="count">0</span>マス）。</li>
           <li>サイコロは「サイコロを振る」ボタン（キーボードの Space・Enter でも可）で転がり始め、もう一度押すと止まります。CPU の番は、ボタンを押すと振って自動で止まるので、止まったマスの話をしてから次へ進めます。</li>
           <li>青・オレンジのマスには「○マス進む」「1回休み」などの指示があります。指示で動いた先のマスの指示は使いません。</li>
-          <li>「駅」のマス（二重の枠）に止まったら、もう一度サイコロを振ります。5か6が出たら、鉄道に乗って旭川駅を通り、次の駅のマスまで進めます（最後の駅からはゴールの旭川駅まで）。盤面のスタートとゴールは旭川駅で、マスは市の境界に沿って右回りに並んでいます。</li>
+          <li>旭川駅をスタートし、石北本線で市の東の端の桜岡駅へ。そこから市の境界に沿って右回りに一周し、宗谷本線の北永山駅に着いたらゴール（宗谷本線で旭川駅へ帰ります）。途中の富良野線・函館本線の駅のマス（赤い二重の枠）に止まると、忘れ物や迷子で電車に乗って旭川駅へ戻る「振り出しに戻る」です。</li>
           <li>ピンクのマスは祝日や季節の話題、点線のマスは「ひと休み」（フリートーク）のマスです。</li>
           <li>ゴールにぴったり止まらなくても、ゴールを越えたらゴールです。CPU と対戦するときは、先にゴールしたほうの勝ちです。</li>
           <li>マスにマウスを乗せると出来事のダイジェストが、マスを押す（キーボードでは Tab で選んで Enter）と詳しい説明と出典が見られます。止まっていないマスも見られます。</li>
