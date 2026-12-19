@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数字で見る九日なここ 2026年版（YouTube統計） | 架空都市 北海道九日市報 ～ 九日なここ だより ～</title>
+<meta name="description" content="九日なここのYouTube動画・配信の視聴回数と高評価数をグラフにし、ほかの数値との相関と、その理由の仮説をまとめたページ。このサイトは九日なここご本人さまと直接の関係はありません。">
+<meta property="og:title" content="数字で見る九日なここ 2026年版（YouTube統計） | 架空都市 北海道九日市報 ～ 九日なここ だより ～">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://otocolobuslove.github.io/9th-city-site/stats.html">
+<link rel="canonical" href="https://otocolobuslove.github.io/9th-city-site/stats.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  /* ===== 配色：雪・ミントグリーン ===== */
+  :root {
+    --page: #edf6f3;          /* 雪明かりの地 */
+    --paper: #ffffff;         /* 記事面 */
+    --text: #1b2a28;
+    --muted: #566b67;
+    --link: #1a7064;          /* ミントグリーン */
+    --link-visited: #5b5a9c;
+    --night: #8fd6c4;         /* ヘッダー */
+    --night-2: #c3ece2;
+    --header-text: #0f3f39;
+    --header-muted: #2c5f57;
+    --header-accent: #1a7064;
+    --frost: #e1f3ee;         /* 淡いミント */
+    --frost-2: #f2faf7;
+    --line: #c2ddd5;
+    --line-soft: #ddeee9;
+    --todo: #a14a06;
+    --todo-bg: #fff3e2;
+    --snow: rgba(255, 255, 255, 0.85);
+    --silhouette: #2a6b62;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page: #0b1614;
+      --paper: #12201d;
+      --text: #dcebe7;
+      --muted: #93aaa4;
+      --link: #7fd8c7;
+      --link-visited: #b4a8ea;
+      --night: #0f2c27;
+      --night-2: #1d5c53;
+      --header-text: #eafaf6;
+      --header-muted: #a9d3ca;
+      --header-accent: #9fe6d6;
+      --frost: #17302b;
+      --frost-2: #132622;
+      --line: #2a4a43;
+      --line-soft: #203a34;
+      --todo: #f2b26b;
+      --todo-bg: #3a2814;
+      --silhouette: #5fa597;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page: #0b1614;
+    --paper: #12201d;
+    --text: #dcebe7;
+    --muted: #93aaa4;
+    --link: #7fd8c7;
+    --link-visited: #b4a8ea;
+    --night: #0f2c27;
+    --night-2: #1d5c53;
+    --header-text: #eafaf6;
+    --header-muted: #a9d3ca;
+    --header-accent: #9fe6d6;
+    --frost: #17302b;
+    --frost-2: #132622;
+    --line: #2a4a43;
+    --line-soft: #203a34;
+    --todo: #f2b26b;
+    --todo-bg: #3a2814;
+    --silhouette: #5fa597;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+    font-size: 15px;
+    line-height: 1.85;
+    color: var(--text);
+    background: var(--page);
+  }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  a:visited { color: var(--link-visited); }
+
+  /* ===== サイトヘッダー（夜空＋雪） ===== */
+  .site-header {
+    position: relative;
+    overflow: hidden;
+    color: var(--header-text);
+    background: linear-gradient(180deg, var(--night) 0%, var(--night-2) 100%);
+  }
+  .site-header::before,
+  .site-header::after {
+    content: "";
+    position: absolute;
+    inset: -200px 0 0 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(2px 2px at 20px 30px, var(--snow), transparent),
+      radial-gradient(1.5px 1.5px at 80px 120px, var(--snow), transparent),
+      radial-gradient(2.5px 2.5px at 150px 60px, var(--snow), transparent),
+      radial-gradient(1.5px 1.5px at 210px 160px, var(--snow), transparent),
+      radial-gradient(2px 2px at 260px 20px, var(--snow), transparent),
+      radial-gradient(1px 1px at 120px 180px, var(--snow), transparent);
+    background-size: 300px 200px;
+    animation: snowfall 14s linear infinite;
+  }
+  .site-header::after {
+    background-size: 220px 170px;
+    opacity: 0.55;
+    animation-duration: 22s;
+  }
+  @keyframes snowfall {
+    from { transform: translateY(0); }
+    to   { transform: translateY(200px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .site-header::before, .site-header::after { animation: none; }
+  }
+  .site-header .inner {
+    position: relative;
+    z-index: 1;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0.9rem 16px;
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem 1.25rem;
+    flex-wrap: wrap;
+  }
+  .site-name {
+    font-weight: 700;
+    font-size: 1.05rem;
+    letter-spacing: 0.08em;
+  }
+  .site-name::before { content: "❄ "; color: var(--header-accent); }
+  .site-tag { font-size: 0.8rem; color: var(--header-muted); }
+  /* 雪の積もった縁 */
+  .site-header .drift {
+    position: relative;
+    z-index: 1;
+    height: 10px;
+    background:
+      radial-gradient(14px 10px at 14px 0, var(--page) 98%, transparent) 0 100% / 28px 10px repeat-x;
+    transform: translateY(1px);
+  }
+
+  .notice {
+    max-width: 1080px;
+    margin: 0.75rem auto 0;
+    padding: 0 16px;
+  }
+  .notice p {
+    margin: 0;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+    background: var(--frost-2);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--link);
+  }
+
+  /* ===== 記事 ===== */
+  main {
+    max-width: 1080px;
+    margin: 0.75rem auto 0;
+    padding: 0 16px;
+  }
+  article {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    padding: 1.5rem 2rem 2rem;
+  }
+  article::after { content: ""; display: block; clear: both; }
+
+  .title {
+    margin: 0;
+    font-family: "Hiragino Mincho ProN", "Noto Serif JP", "Yu Mincho", serif;
+    font-weight: 600;
+    font-size: 2rem;
+    line-height: 1.4;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 0.25rem;
+  }
+  .page-dates {
+    margin: -0.9rem 0 1.25rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .page-dates .sep { margin: 0 0.5em; }
+  .subtitle {
+    margin: 0.3rem 0 1.25rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  h2 {
+    font-family: "Hiragino Mincho ProN", "Noto Serif JP", "Yu Mincho", serif;
+    font-weight: 600;
+    font-size: 1.45rem;
+    margin: 2rem 0 0.75rem;
+    padding-bottom: 0.15rem;
+    border-bottom: 1px solid var(--line);
+    overflow: hidden; /* 下線をインフォボックスの手前で止める */
+  }
+  h2::before {
+    content: "❅";
+    font-size: 0.85em;
+    color: var(--link);
+    margin-right: 0.4em;
+    opacity: 0.7;
+  }
+  h3::before {
+    content: "🦊";
+    font-size: 0.85em;
+    margin-right: 0.4em;
+  }
+  h3 {
+    font-family: "Hiragino Mincho ProN", "Noto Serif JP", "Yu Mincho", serif;
+    font-weight: 600;
+    font-size: 1.15rem;
+    margin: 1.25rem 0 0.4rem;
+  }
+  li > ul { margin: 0.1rem 0 0.2rem; }
+  ol.features { margin: 0.1rem 0 0.2rem; padding-left: 0.4em; list-style: none; }
+  p { margin: 0.6rem 0; }
+
+  /* ===== 目次 ===== */
+  .toc {
+    display: inline-block;
+    min-width: 220px;
+    margin: 0.75rem 0 0.5rem;
+    padding: 0.6rem 1.2rem 0.7rem 1rem;
+    border: 1px solid var(--line);
+    background: var(--frost-2);
+    font-size: 0.9rem;
+  }
+  .toc-title {
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 0.25rem;
+  }
+  .toc ol { margin: 0; padding-left: 0; list-style: none; counter-reset: toc; }
+  .toc ol ol { padding-left: 1.2em; }
+  .toc li { margin: 0.1rem 0; counter-increment: toc; }
+  .toc li::before { content: counters(toc, ".") ". "; color: var(--muted); }
+
+
+  .backtop { text-align: right; font-size: 0.82rem; margin: 0.6rem 0 0; }
+
+  sup.ref { font-size: 0.75em; line-height: 0; }
+  sup.ref a { padding: 0 0.1em; }
+
+  /* ===== 脚注 ===== */
+  .references {
+    font-size: 0.86rem;
+    padding-left: 1.8rem;
+    margin: 0.5rem 0;
+  }
+  .references li { margin: 0.2rem 0; }
+  .references li:target { background: var(--frost); }
+  .backlink { font-weight: 700; margin-right: 0.3em; }
+
+  /* ===== フッター ===== */
+  footer {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 1.25rem 16px 3rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  footer p { margin: 0.3rem 0; }
+
+  /* ===== スマホ ===== */
+  @media (max-width: 720px) {
+    article { padding: 1rem 1rem 1.5rem; }
+    .title { font-size: 1.6rem; }
+    .toc { display: block; }
+  }
+
+  /* ===== 統計ページ ===== */
+  .site-name a { color: inherit; text-decoration: none; }
+  .crumb { font-size: 0.85rem; margin: 0 0 0.75rem; }
+  .crumb.end { margin: 2rem 0 0; }
+  :root { --c-videos: #257de0; --c-streams: #f47230; --c-shorts: #00b894; --c-rest: #9aaba7; --pos: 37,125,224; --neg: 236,70,71; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --c-videos: #338ced; --c-streams: #e76624; --c-shorts: #00a888; --c-rest: #6f827d; }
+  }
+  :root[data-theme="dark"] { --c-videos: #338ced; --c-streams: #e76624; --c-shorts: #00a888; --c-rest: #6f827d; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin: 1rem 0; }
+  .tile { border: 1px solid var(--line); background: var(--frost-2); padding: 0.6rem 0.9rem; }
+  .tile b { display: block; font-size: 1.7rem; line-height: 1.3; font-weight: 600; }
+  .tile span { display: block; font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+  figure.chart { margin: 1rem 0 1.25rem; padding: 0.9rem 1rem; border: 1px solid var(--line); }
+  figure.chart figcaption { font-weight: 700; line-height: 1.5; }
+  figure.chart .sub { font-size: 0.8rem; color: var(--muted); margin: 0.1rem 0 0.5rem; line-height: 1.6; }
+  .plot { position: relative; }
+  .plot svg { display: block; width: 100%; overflow: visible; }
+  .plot text { font-size: 12px; fill: var(--muted); font-family: inherit; }
+  .plot text.lab { fill: var(--text); }
+  .plot .grid { stroke: var(--line-soft); stroke-width: 1; }
+  .plot .base { stroke: var(--line); stroke-width: 1; }
+  .plot .dot { stroke: var(--paper); stroke-width: 2; }
+  .plot .hit { fill: transparent; outline: none; }
+  .plot .hit:focus-visible { stroke: var(--link); stroke-width: 2; }
+  .keys { display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; font-size: 0.82rem; margin: 0.2rem 0 0.5rem; }
+  .keys i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.4em; }
+  .rank { display: grid; grid-template-columns: 1.8em minmax(0, 20em) minmax(0, 1fr) 3.4em; gap: 0 0.6rem; align-items: center; font-size: 0.84rem; line-height: 1.75; }
+  .rank.head { color: var(--muted); font-size: 0.78rem; }
+  .rank .no, .rank .lk { text-align: right; font-variant-numeric: tabular-nums; }
+  .rank .no { color: var(--muted); }
+  .rank .ti { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rank .bar { display: flex; align-items: center; gap: 0.4rem; padding-right: 3.4em; }
+  .rank .bar i { display: block; height: 12px; border-radius: 0 4px 4px 0; flex: none; }
+  .grp { font-weight: 700; font-size: 0.9rem; margin: 0.9rem 0 0.1rem; padding-top: 0.5rem; border-top: 1px solid var(--line-soft); }
+  .grp i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.4em; }
+  .grp small { font-weight: 400; color: var(--muted); margin-left: 0.6em; }
+  .tip { position: fixed; z-index: 10; pointer-events: none; max-width: 270px; padding: 0.4rem 0.7rem; font-size: 0.8rem; line-height: 1.6; color: var(--text); background: var(--paper); border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+  .tip b { display: block; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); margin: 0.3rem 0 0.6rem; }
+  .seg button { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.9rem; border: 0; background: var(--paper); color: var(--text); cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--frost); color: var(--link); font-weight: 700; }
+  .scroll { overflow-x: auto; }
+  .dt { border-collapse: collapse; width: 100%; font-size: 0.84rem; line-height: 1.6; }
+  .dt th, .dt td { border: 1px solid var(--line); padding: 0.3rem 0.55rem; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dt thead th { background: var(--frost); text-align: center; }
+  .dt .l { text-align: left; }
+  .dt td.t { text-align: left; white-space: normal; min-width: 16em; }
+  .hyp { border: 1px solid var(--line); background: var(--frost-2); padding: 0.3rem 1.1rem 0.7rem; margin: 0.9rem 0; }
+  .hyp h3 { margin-top: 0.7rem; }
+  .hyp dl { margin: 0; display: grid; grid-template-columns: 6em 1fr; gap: 0.35rem 0.8rem; }
+  .hyp dt { font-weight: 700; color: var(--link); font-size: 0.88rem; }
+  .hyp dd { margin: 0; }
+  .note { font-size: 0.86rem; color: var(--muted); }
+  @media (max-width: 720px) {
+    .tiles { grid-template-columns: 1fr 1fr; }
+    figure.chart { padding: 0.7rem 0.6rem; }
+    .rank { grid-template-columns: 1.6em minmax(0, 1fr) 3.4em; margin-bottom: 0.3rem; line-height: 1.5; }
+    .rank .ti { grid-column: 2 / 4; }
+    .rank .bar { grid-column: 2; }
+    .rank.head .ti { display: none; }
+    .hyp { padding: 0.3rem 0.8rem 0.7rem; }
+    .hyp dl { grid-template-columns: 1fr; gap: 0.1rem; }
+    .hyp dd { margin-bottom: 0.4rem; }
+  }
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "数字で見る九日なここ 2026年版（YouTube統計）",
+  "description": "九日なここのYouTube動画・配信の視聴回数と高評価数をグラフにし、ほかの数値との相関と、その理由の仮説をまとめたページ。このサイトは九日なここご本人さまと直接の関係はありません。",
+  "url": "https://otocolobuslove.github.io/9th-city-site/stats.html",
+  "inLanguage": "ja",
+  "datePublished": "2026-12-20T09:00:00+09:00",
+  "dateModified": "2026-12-20T09:00:00+09:00"
+}
+</script>
+</head>
+<body>
+
+<header class="site-header" id="top">
+  <div class="inner">
+    <span class="site-name"><a href="./">架空都市 北海道九日市報 ～ 九日なここ だより ～</a></span>
+    <span class="site-tag">旭川市非公式Vtuber・九日なここさんの非公式まとめサイト</span>
+  </div>
+  <div class="drift" aria-hidden="true"></div>
+</header>
+
+<div class="notice">
+  <p>これは九日市民の自費出版による市報です（当該サイトは九日なここさんの一ファンによる非公式まとめサイトです）。当該サイトは九日なここさんに関する情報を記載しておりますが、九日なここご本人さまと直接の関係はありません（ご本人さまの内容確認・編集指示等はございません）。</p>
+</div>
+
+<main>
+<article>
+
+  <p class="crumb"><a href="./">← 九日なここ（トップ）へ戻る</a></p>
+
+  <h1 class="title">数字で見る九日なここ 2026年版（YouTube統計）</h1>
+  <p class="subtitle">公開されている視聴回数・高評価数のグラフと、相関から考えた仮説（2026年12月19日時点・24本）</p>
+  <p class="page-dates">最終更新日：<time datetime="2026-12-20T09:00:00+09:00">2026年12月20日</time><span class="sep">／</span>公開日：<time datetime="2026-12-20T09:00:00+09:00">2026年12月20日</time></p>
+
+  <p><b>わかったこと</b></p>
+  <ul>
+    <li>視聴回数の差がいちばん大きく出るのは、動画の<b>種類</b>である。ショート3本だけで、全24本の視聴回数の37%を占める。そのため、順位や高評価率は種類ごとに分けて比べる。</li>
+    <li>全体では「視聴回数が多いほど高評価も多い」とは言えない（r＝−0.23）。ただし、通常動画8本の中だけで見ると、はっきり連動している（r＝＋0.86）。</li>
+    <li>配信は、長いものほど視聴回数が多い（r＝＋0.77）。ただし、配信が長いから見られるのか、見る人が多いから長くなるのかは、この数字からはわからない。</li>
+  </ul>
+  <p class="note">本数が少なく、ここでの仮説はどれも「そう考えると説明がつく」という段階である。相関があることは、一方がもう一方の原因であることを意味しない。</p>
+
+  <nav class="toc" aria-label="目次">
+    <div class="toc-title">目次</div>
+    <ol>
+      <li><a href="#overview">視聴回数の順位</a></li>
+      <li><a href="#likes">視聴回数と高評価</a></li>
+      <li><a href="#rate">高評価率の順位</a></li>
+      <li><a href="#length">配信の長さと視聴回数</a></li>
+      <li><a href="#growth">12月の伸び</a></li>
+      <li><a href="#corr">相関の一覧</a></li>
+      <li><a href="#hypo">理由の仮説</a></li>
+      <li><a href="#method">データと計算方法</a></li>
+      <li><a href="#notes">脚注</a></li>
+    </ol>
+  </nav>
+  <noscript><p><b>グラフと表の表示には JavaScript が必要です。</b></p></noscript>
+
+  <h2 id="overview">視聴回数の順位</h2>
+  <div class="tiles">
+    <div class="tile"><span>視聴回数の合計</span><b>3,187</b><span>12月1日から＋283</span></div>
+    <div class="tile"><span>高評価の合計</span><b>109</b><span>手作業で確認した値</span></div>
+    <div class="tile"><span>公開中の本数</span><b>24</b><span>通常8・ショート3・配信13</span></div>
+    <div class="tile"><span>チャンネル登録者</span><b>51</b><span>12月1日から＋4</span></div>
+  </div>
+  <figure class="chart">
+    <figcaption>種類ごとの視聴回数の順位</figcaption>
+    <p class="sub">棒の長さは、それぞれの種類の1位を基準にしている（種類をまたいで長さは比べられない）。右端は高評価数。タイトルから動画を開ける。</p>
+    <div id="rank"></div>
+  </figure>
+
+  <h2 id="likes">視聴回数と高評価</h2>
+  <figure class="chart">
+    <figcaption>視聴回数が大きく違っても、高評価は初配信を除いて10件以下</figcaption>
+    <p class="sub">1つの点が1本。横軸は対数目盛（右へ行くほど間隔が詰まる）。点に触れると詳細を表示。</p>
+    <div class="keys" data-keys></div>
+    <div class="plot" id="p-likes"></div>
+  </figure>
+  <p>視聴回数の多いショートに高評価がほとんど付いていないため、全部をまとめると相関が見えなくなる。</p>
+
+  <h2 id="rate">高評価率の順位</h2>
+  <figure class="chart">
+    <figcaption>種類ごとの高評価率（高評価数÷視聴回数）の順位</figcaption>
+    <p class="sub">棒の長さの基準は、3つの種類で共通。右端は視聴回数。12月19日の配信（20.8%）は公開当日の計測で、視聴回数がまだ少なく高く出るため除いた。</p>
+    <div id="rate-rank"></div>
+  </figure>
+  <ul>
+    <li>通常動画は4.0〜11.3%で、8本中7本が7%以上。</li>
+    <li>配信は0.6〜8.1%と差が大きい。上位には初配信と7月19日の配信という、活動初期の2本が並ぶ。</li>
+    <li>ショートは3本とも1%以下で、2本は高評価が0件。</li>
+    <li>視聴回数と高評価率の相関は、全部で計算すると−0.57だが、通常動画だけでは−0.11、配信だけでは−0.36と弱い。「視聴回数が多いほど高評価率が低い」ように見えるのは、主に種類の違いによる。</li>
+  </ul>
+
+  <h2 id="length">配信の長さと視聴回数</h2>
+  <figure class="chart">
+    <figcaption>60分を超える配信7本のうち、6本が100回以上見られている</figcaption>
+    <p class="sub">配信12本（公開当日に計測した12月19日の配信を除く）。線は全体の傾向（回帰直線）。</p>
+    <div class="plot" id="p-len"></div>
+  </figure>
+  <p>初配信と、視聴回数が飛び抜けて多い11月29日の配信を除いても、r＝＋0.84で傾向は変わらない。一方、除外した12月19日の配信（72分・24回）を含めるとr＝＋0.46まで下がる。公開直後で回数がまだ増えていないためと考えられるが、1本で大きく変わるほど不安定な結果でもある。</p>
+
+  <h2 id="growth">12月の伸び</h2>
+  <figure class="chart">
+    <figcaption>増えた283回のうち、214回は新しい配信3本によるもの</figcaption>
+    <p class="sub">前回の記録から増えた視聴回数。12月15日は記録がないため、16日は2日分。</p>
+    <div class="keys"><span><i style="background:var(--c-streams)"></i>11月29日・12月9日・12月19日の配信</span><span><i style="background:var(--c-rest)"></i>それ以外の21本</span></div>
+    <div class="plot" id="p-day"></div>
+  </figure>
+  <ul>
+    <li>11月29日の配信は、12月2日の1日だけで85回増えた（133回→218回）。</li>
+    <li>12月9日の配信は、翌日に42回、10日後に69回となった。</li>
+    <li>6月の通常動画8本は、この期間に合計で11回しか増えていない。</li>
+  </ul>
+
+  <h2 id="corr">相関の一覧</h2>
+  <p>相関係数は−1から＋1までの値で、0に近いほど関係が弱い。＋は「一方が大きいともう一方も大きい」、−はその逆を表す。12月19日の配信は、公開当日の計測のため計算から除いた。</p>
+  <div class="seg" role="group" aria-label="計算の対象">
+    <button type="button" data-g="videos" aria-pressed="true">通常動画（8本）</button>
+    <button type="button" data-g="streams" aria-pressed="false">配信（12本）</button>
+    <button type="button" data-g="all" aria-pressed="false">参考：全部（23本）</button>
+  </div>
+  <div class="scroll"><table class="dt" id="t-corr" aria-live="polite"></table></div>
+  <ul class="note">
+    <li>「視聴順位」は順位どうしの相関（スピアマンの順位相関）で、＋は「上位ほど値が大きい」ことを表す。飛び抜けた1本の影響を受けにくい。ほかの列はピアソンの相関係数。</li>
+    <li>＊は、値を2万回でたらめに並べ替えても、これほど強い相関が5%未満でしか出なかったもの。3つの対象で50件以上の組み合わせを調べているため、偶然でも2〜3件は＊が付く。</li>
+    <li>高評価率は「高評価÷視聴回数」なので、視聴回数とは計算の上で−になりやすい。</li>
+    <li>「視聴順位」は、選んだ対象の中での順位で計算している。「全部」は種類の違いが混ざるため、参考として載せる。</li>
+    <li>ショートは3本しかないため、単独では計算していない。</li>
+  </ul>
+
+  <h2 id="hypo">理由の仮説</h2>
+  <p>数字から言えることと、推測を分けて書く。</p>
+
+  <section class="hyp">
+    <h3>ショートは、チャンネルを知らない人にも届いている</h3>
+    <dl>
+      <dt>数字</dt><dd>ショート3本は219〜671回で、全24本の中では1・2・4番目に多い。高評価は合計3件。</dd>
+      <dt>仮説</dt><dd>ショートは次々に流れてくる形で見られるため、登録者以外の目に触れやすい。その分、通りすがりの視聴が多く、高評価までは押されにくい。</dd>
+      <dt>別の説明</dt><dd>数え方の違いもある。ショートは2025年3月31日から、再生が始まった時点で1回と数えられている<sup class="ref" id="cite-1"><a href="#note-1">[1]</a></sup>。通常動画や配信も同じ数え方になったのは2026年8月24日以降で<sup class="ref" id="cite-2"><a href="#note-2">[2]</a></sup>、6月の通常動画とは単純に比べられない。</dd>
+      <dt>確かめ方</dt><dd>今後ショートが公開されたときに、数え方のそろった配信や動画と比べる。</dd>
+    </dl>
+  </section>
+
+  <section class="hyp">
+    <h3>高評価の数は、いつも見ている人の人数で決まっている</h3>
+    <dl>
+      <dt>数字</dt><dd>初配信の15件を除くと、どの動画・配信も0〜10件。12月19日の配信は、24回の視聴ですでに5件付いていた。</dd>
+      <dt>仮説</dt><dd>高評価を押すのは主に熱心な視聴者で、その人数はほぼ一定。公開直後に付き、あとから来た人が増えても、高評価はあまり増えない。</dd>
+      <dt>別の説明</dt><dd>高評価数は手作業で確認しており、確認した後に増えた分が反映されていない可能性がある。通常動画では視聴回数と高評価が連動しているので、「見た人が増えれば高評価も増える」面もある。種類の中だけで見ると視聴回数と高評価率の相関は弱く、この仮説を強く支えるほどではない。</dd>
+      <dt>確かめ方</dt><dd>高評価数も視聴回数と同じ日に記録し、増え方を並べて見る。</dd>
+    </dl>
+  </section>
+
+  <section class="hyp">
+    <h3>配信の高評価率が下がったのは、数え方が変わったため</h3>
+    <dl>
+      <dt>数字</dt><dd>8月までの配信3本の高評価率は5.6〜8.1%。9月以降の9本は0.6〜5.8%で、8本は5%に届かない。</dd>
+      <dt>仮説</dt><dd>8月24日から、再生が始まった時点で1回と数えられるようになった<sup class="ref"><a href="#note-2">[2]</a></sup>。すぐに離れた人も視聴回数に入るため、同じ数の高評価が付いても割合は低くなる。</dd>
+      <dt>別の説明</dt><dd>初配信や活動初期は、応援の気持ちで高評価を押す人が多かった、とも考えられる。数え方の変更と時期が重なっているため、区別できない。</dd>
+      <dt>確かめ方</dt><dd>9月以降の配信どうしで比べる。数え方がそろっているので、その中での上下は別の理由によると言える。</dd>
+    </dl>
+  </section>
+
+  <section class="hyp">
+    <h3>配信は、見る人が多いほど長くなる</h3>
+    <dl>
+      <dt>数字</dt><dd>長さとの相関は、視聴回数でr＝＋0.77、視聴順位でも＋0.80。長さと高評価数には、はっきりした関係がない（r＝＋0.15）。</dd>
+      <dt>仮説</dt><dd>見る人が多いとコメントも増え、その返事で配信が延びる。つまり「長いから見られる」のではなく「見られているから長い」。</dd>
+      <dt>別の説明</dt><dd>話したいことが多い回は、長くなるうえに題材としても興味を引く、という共通の原因も考えられる。例えば、9月19日の「近況が多すぎる」は69分で169回、9月29日の「やっと旭川を語る」も69分で137回だった。</dd>
+      <dt>確かめ方</dt><dd>配信中のコメント数や同時視聴者数を記録し、長さとの関係を見る。</dd>
+    </dl>
+  </section>
+
+  <section class="hyp">
+    <h3>新しい配信が、過去の配信を見るきっかけになる</h3>
+    <dl>
+      <dt>数字</dt><dd>配信のあった12月9日の記録では、過去の配信11本のうち9本が合わせて26回増えた。同じ日に、通常動画とショートは1回も増えていない。</dd>
+      <dt>仮説</dt><dd>配信を見に来た人が、続けて過去の配信も見ている。</dd>
+      <dt>別の説明</dt><dd>12月19日の配信日には、過去の配信はほとんど増えなかった。当日の記録に間に合わなかっただけか、12月9日だけの偶然かは、まだわからない。</dd>
+      <dt>確かめ方</dt><dd>次の配信以降も、当日と翌日の増え方を比べる。</dd>
+    </dl>
+  </section>
+
+  <section class="hyp">
+    <h3>見られるのは公開から数日で、古いほど有利にはならない</h3>
+    <dl>
+      <dt>数字</dt><dd>公開からの日数と視聴回数には、ほとんど関係がない（r＝＋0.09）。12月9日の配信は、10日間の69回のうち42回が翌日までに付いた。</dd>
+      <dt>仮説</dt><dd>視聴は、公開の知らせを見た人が来る最初の数日に集中する。その後は、検索やおすすめから入る人が少なく、ゆるやかにしか増えない。</dd>
+      <dt>別の説明</dt><dd>公開直後からの動きを記録できているのは12月9日の配信だけである。11月29日の配信のように、数日後に急に伸びた例もある。この急増の原因は、視聴回数だけではわからない（おすすめへの表示や、どこかでの紹介などが考えられる）。</dd>
+      <dt>確かめ方</dt><dd>今後の配信を公開日から追い、伸び方の形がそろうかを見る。</dd>
+    </dl>
+  </section>
+
+  <section class="hyp">
+    <h3>タイトルの長さは、見かけの相関の可能性が高い</h3>
+    <dl>
+      <dt>数字</dt><dd>全部で計算すると、タイトルが長いほど視聴回数が多い（r＝＋0.48）。しかし、通常動画だけではr＝＋0.09で、ほぼ関係がない。</dd>
+      <dt>仮説</dt><dd>種類の違いが両方に効いている。配信には「【LIVE】」、ショートには「#vtuber」などが付いてタイトルが長くなり、同時に視聴回数も通常動画より多い。タイトルを長くしても、視聴回数が増えるとは考えにくい。</dd>
+    </dl>
+  </section>
+
+  <h2 id="method">データと計算方法</h2>
+  <ul>
+    <li>視聴回数・長さ・登録者数は、YouTubeのチャンネルページの表示を、2026年12月1日から19日まで1日1回記録した値（15日は記録なし）。ショートの長さと高評価数は手作業で確認した。</li>
+    <li>非公開の情報（視聴者の属性、流入元、視聴維持率など）は含まない。</li>
+    <li>視聴回数は延べの回数で、見た人の数ではない。同じ人の繰り返しの視聴も含まれうる。</li>
+    <li>2026年8月24日に視聴回数の数え方が変わったため<sup class="ref"><a href="#note-2">[2]</a></sup>、それより前の動画と後の配信は、条件がそろっていない。</li>
+    <li>「土日に公開」は、公開日が土曜・日曜なら1、それ以外なら0として計算した。</li>
+  </ul>
+  <details>
+    <summary>全24本のデータを表で見る</summary>
+    <div class="scroll"><table class="dt" id="t-data"></table></div>
+  </details>
+
+  <h2 id="notes">脚注</h2>
+  <ol class="references">
+    <li id="note-1"><a class="backlink" href="#cite-1">^</a>「<a href="https://support.google.com/youtube/thread/333869549/a-change-to-how-we-count-views-on-shorts?hl=en">A Change to How We Count Views on Shorts</a>」YouTube Community（英語）。</li>
+    <li id="note-2"><a class="backlink" href="#cite-2">^</a>「<a href="https://www.watch.impress.co.jp/docs/news/2133635.html">YouTube、動画視聴回数のカウント方針を変更　最初のフレームからカウント</a>」Impress Watch、2026-08-18。2026-12-19 閲覧。</li>
+  </ol>
+
+  <p class="backtop"><a href="#top">↑ ページの先頭へ</a></p>
+  <p class="crumb end"><a href="./">← 九日なここ（トップ）へ戻る</a></p>
+
+</article>
+</main>
+
+<footer>
+  <p>当サイトは九日なここさんを応援するファンによる非公式サイトです。掲載内容の誤りや削除のご要望は <a href="https://github.com/otocolobuslove/9th-city-site/discussions">GitHub Discussions</a> までお知らせください（<a href="request.html">要望の送り方</a>）。</p>
+</footer>
+
+<script>
+(function () {
+  // [動画ID, 種類, タイトル, 公開日, 曜日, 視聴回数, 高評価数, 長さ（秒）, 記録を始めた日の視聴回数（12/1 より後の公開は 0）]
+  var DATA = [
+    ["cqTOTwVG5cM", "videos", "【新人Vtuber】九日なここの初動画！【マウスカーソルのおまけつき】", "2026-06-09", "火", 107, 8, 209, 106],
+    ["dmv8NNEPzHc", "videos", "【新人Vtuber】九日なここの自己紹介！！！", "2026-06-10", "水", 62, 7, 214, 61],
+    ["_y10AYnh5Eg", "videos", "【NO案件】動画の背景イラストのご紹介！！！【あさなみ】", "2026-06-11", "木", 71, 5, 156, 70],
+    ["aAFq4wgVLVY", "videos", "【朗読】宮沢賢治「旭川。」", "2026-06-12", "金", 50, 2, 122, 48],
+    ["_Gc1xr4c8fE", "videos", "【新人Vtuber】一般市民が酒を紹介する！！！", "2026-06-13", "土", 56, 6, 235, 55],
+    ["NDVDPDbj-iw", "videos", "【新人Vtuber】アフター菓子博あさひかわのレポ動画！！！", "2026-06-14", "日", 30, 3, 252, 30],
+    ["zcwUE64jn3E", "videos", "【新人Vtuberが】春に一番近い街【歌ってみた】", "2026-06-15", "月", 75, 7, 284, 74],
+    ["eXRgWG96lik", "videos", "【新人Vtuber】なここのこれから", "2026-06-16", "火", 116, 10, 347, 112],
+    ["86hTpUEGP38", "shorts", "九日なここのお目目のこだわり👀 #vtuber　#shorts", "2026-06-18", "木", 300, 3, 13, 299],
+    ["CakMeClx8yk", "shorts", "「この黒布」が言えなくて#vtuber #shorts", "2026-06-20", "土", 219, 0, 18, 217],
+    ["gRzuACAWLJA", "shorts", "ポップガードの重要性（？） #新人vtuber #vtuber#shorts #初配信", "2026-06-27", "土", 671, 0, 60, 664],
+    ["sErIfWx6EwE", "streams", "【初配信】北海道旭川市非公式Vtuberの初配信！！！【新人Vtuber】", "2026-07-09", "木", 186, 15, 3906, 181],
+    ["DbZ_Tuz394M", "streams", "【LIVE】北海道旭川市からお送りするガチ恋口上？【新人Vtuber】", "2026-07-19", "日", 66, 5, 2800, 64],
+    ["oIgCAWzk10M", "streams", "【LIVE】九日なここの近況報告会【新人Vtuber】", "2026-08-19", "水", 54, 3, 2741, 51],
+    ["Q3CBdbN64Uk", "streams", "【LIVE】九日なここの近況が多すぎる！！！【新人Vtuber】", "2026-09-19", "土", 169, 1, 4111, 166],
+    ["H25-y97mdyg", "streams", "【LIVE】九日なここがやっと旭川を語るぞ！！！【新人Vtuber】", "2026-09-29", "火", 137, 3, 4116, 134],
+    ["tDt_e-socPg", "streams", "【LIVE】今日は議題なし！のんびり雑談【新人Vtuber】", "2026-10-09", "金", 72, 3, 3071, 64],
+    ["G1IqyuLzmLo", "streams", "【LIVE】九日なここの自己紹介・挨拶を考えてみよう！！！【新人Vtuber】", "2026-10-19", "月", 139, 3, 3676, 132],
+    ["-k9Y_1hxSH4", "streams", "【LIVE】ハロウィン（間近）の雑談！！！【新人Vtuber】", "2026-10-29", "木", 113, 4, 3756, 109],
+    ["g9JZmXA3yZQ", "streams", "【LIVE】旭川市関係ないけど「坂本龍馬」の話をしたい！！！【新人Vtuber】", "2026-11-09", "月", 88, 4, 3075, 81],
+    ["9N7pXhEWPwQ", "streams", "【LIVE】なここだってBIGになりたい！！！【新人Vtuber】", "2026-11-19", "木", 59, 2, 3605, 53],
+    ["AL59FXV0rOo", "streams", "【LIVE】ご当地Vtuber、地元に詳しくない疑惑【新人Vtuber】", "2026-11-29", "日", 254, 6, 3965, 133],
+    ["yagga7bssK0", "streams", "【LIVE】実は活動開始から半年経ってる！？【新人Vtuber】", "2026-12-09", "水", 69, 4, 3195, 0],
+    ["wwhc5CdhvFM", "streams", "【LIVE】少し早めのクリスマスパーティ！！！【新人Vtuber】", "2026-12-19", "土", 24, 5, 4328, 0]
+  ];
+  // [日付, 新しい配信3本の増加, それ以外の21本の増加]
+  var DAILY = [
+    ["2026-12-02", 85, 24],
+    ["2026-12-03", 8, 3],
+    ["2026-12-04", 18, 2],
+    ["2026-12-05", -2, 1],
+    ["2026-12-06", 2, 2],
+    ["2026-12-07", 0, 1],
+    ["2026-12-08", 2, 0],
+    ["2026-12-09", 22, 20],
+    ["2026-12-10", 26, 7],
+    ["2026-12-11", 1, 0],
+    ["2026-12-12", 5, 0],
+    ["2026-12-13", 5, 2],
+    ["2026-12-14", 0, 0],
+    ["2026-12-16", 1, 0],
+    ["2026-12-17", 3, 0],
+    ["2026-12-18", 12, 7],
+    ["2026-12-19", 26, 0]
+  ];
+  var ASOF = '2026-12-19', SKIP = 'wwhc5CdhvFM'; // SKIP: 公開当日の計測なので相関から除く
+  var NAME = { videos: '通常動画', streams: '配信', shorts: 'ショート' };
+  var V = DATA.map(function (r) {
+    return { id: r[0], tab: r[1], t: r[2], pub: r[3], wd: r[4], v: r[5], k: r[6], dur: r[7], first: r[8],
+      rate: r[6] / r[5] * 100, age: (Date.parse(ASOF) - Date.parse(r[3])) / 864e5, tl: Array.from(r[2]).length, we: /[土日]/.test(r[4]) ? 1 : 0 };
+  }).sort(function (a, b) { return b.v - a.v; });
+  var TABS = ['videos', 'streams', 'shorts'];
+  var of = function (tab) { return V.filter(function (a) { return a.tab === tab; }); };
+  TABS.forEach(function (k) { of(k).forEach(function (a, i) { a.rank = i + 1; }); }); // 順位は種類ごと
+  var $ = function (id) { return document.getElementById(id); };
+  var col = function (tab) { return 'var(--c-' + tab + ')'; };
+  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+  var url = function (a) { return 'https://www.youtube.com/' + (a.tab === 'shorts' ? 'shorts/' : 'watch?v=') + a.id; };
+  var mmss = function (s) { return Math.floor(s / 60) + '分' + ('0' + s % 60).slice(-2) + '秒'; };
+  var md = function (s) { var p = s.split('-'); return +p[1] + '/' + +p[2]; };
+  var sg = function (n) { return (n < 0 ? '−' : n ? '＋' : '') + Math.abs(n); };
+  var info = function (a) {
+    return '<b>' + esc(a.t) + '</b>' + NAME[a.tab] + '・' + a.pub + '（' + a.wd + '）<br>視聴 ' + a.v + '回（' + NAME[a.tab] + 'の' + a.rank + '位）<br>高評価 ' + a.k + '（' + a.rate.toFixed(1) + '%）<br>長さ ' + mmss(a.dur);
+  };
+
+  /* ---- ツールチップ ---- */
+  var tip = document.createElement('div');
+  tip.className = 'tip'; tip.hidden = true; document.body.appendChild(tip);
+  function hover(root, html) {
+    root.querySelectorAll('[data-i]').forEach(function (el) {
+      var show = function (e) {
+        tip.innerHTML = html(+el.dataset.i); tip.hidden = false;
+        var r = el.getBoundingClientRect(), x = e.clientX || r.right, y = e.clientY || r.top;
+        tip.style.left = Math.max(8, Math.min(x + 14, document.documentElement.clientWidth - tip.offsetWidth - 8)) + 'px';
+        tip.style.top = (y + 16 + tip.offsetHeight > innerHeight ? y - tip.offsetHeight - 12 : y + 16) + 'px';
+      };
+      ['pointerenter', 'pointermove', 'focus'].forEach(function (n) { el.addEventListener(n, show); });
+      ['pointerleave', 'blur'].forEach(function (n) { el.addEventListener(n, function () { tip.hidden = true; }); });
+    });
+  }
+  addEventListener('scroll', function () { tip.hidden = true; }, { passive: true });
+
+  /* ---- 凡例・順位 ---- */
+  document.querySelectorAll('[data-keys]').forEach(function (el) {
+    el.innerHTML = TABS.map(function (k) { return '<span><i style="background:' + col(k) + '"></i>' + NAME[k] + '</span>'; }).join('');
+  });
+  // 種類ごとの順位。o.key: 並べる値、o.max: 棒の長さの基準（省略時は種類ごとの1位）
+  function ranking(el, o) {
+    var all = [];
+    el.innerHTML = '<div class="rank head"><span class="no"></span><span class="ti">タイトル</span><span class="bar">' + o.name + '</span><span class="lk">' + o.side[1] + '</span></div>' +
+      TABS.map(function (k) {
+        var L = of(k).filter(o.filter).sort(function (a, b) { return b[o.key] - a[o.key]; });
+        return '<div class="grp"><i style="background:' + col(k) + '"></i>' + NAME[k] + '<small>' + o.sum(L) + '</small></div>' + L.map(function (a) {
+          var no = 1 + L.filter(function (b) { return b[o.key] > a[o.key]; }).length; // 同じ値は同じ順位
+          return '<div class="rank" data-i="' + (all.push(a) - 1) + '"><span class="no">' + no + '</span><span class="ti"><a href="' + url(a) + '">' + esc(a.t) + '</a></span>' +
+            '<span class="bar"><i style="width:' + a[o.key] / (o.max || L[0][o.key]) * 100 + '%;background:' + col(k) + '"></i>' + o.fmt(a[o.key]) + '</span><span class="lk">' + a[o.side[0]] + '</span></div>';
+        }).join('');
+      }).join('');
+    hover(el, function (i) { return info(all[i]); });
+  }
+  var total = function (L, k) { return L.reduce(function (s, a) { return s + a[k]; }, 0); };
+  ranking($('rank'), { key: 'v', name: '視聴回数', side: ['k', '高評価'], filter: function () { return true; }, fmt: String,
+    sum: function (L) { return L.length + '本・合計' + total(L, 'v').toLocaleString('ja-JP') + '回'; } });
+  ranking($('rate-rank'), { key: 'rate', name: '高評価率', side: ['v', '視聴'], max: 12, filter: function (a) { return a.id !== SKIP; }, fmt: function (x) { return x.toFixed(1) + '%'; },
+    sum: function (L) { return L.length + '本・全体で' + (total(L, 'k') / total(L, 'v') * 100).toFixed(1) + '%'; } });
+
+  function mean(x) { return x.reduce(function (a, b) { return a + b; }, 0) / x.length; }
+
+  /* ---- 散布図 ---- */
+  function scatter(el, L, o) {
+    var W = el.clientWidth, H = 340, l = 34, r = 14, t = 24, b = 44;
+    var f = o.log ? Math.log : function (x) { return x; };
+    var X = function (x) { return l + (f(x) - f(o.x0)) / (f(o.x1) - f(o.x0)) * (W - l - r); };
+    var Y = function (y) { return H - b - y / o.y1 * (H - t - b); };
+    var s = '<svg height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + o.label + '">';
+    o.yt.forEach(function (y) { s += '<line class="' + (y ? 'grid' : 'base') + '" x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(y) + '" y2="' + Y(y) + '"/><text x="' + (l - 7) + '" y="' + (Y(y) + 4) + '" text-anchor="end">' + y + '</text>'; });
+    o.xt.forEach(function (x) { s += '<text x="' + X(x) + '" y="' + (H - b + 18) + '" text-anchor="middle">' + x + '</text>'; });
+    s += '<text x="0" y="11">' + o.yn + '</text><text x="' + (W - r) + '" y="' + (H - 6) + '" text-anchor="end">' + o.xn + '</text>';
+    if (o.fit) {
+      var x = L.map(o.x), y = L.map(o.y), mx = mean(x), my = mean(y), n = 0, d = 0;
+      x.forEach(function (a, i) { n += (a - mx) * (y[i] - my); d += (a - mx) * (a - mx); });
+      var g = function (a) { return my + n / d * (a - mx); }, a0 = Math.min.apply(0, x), a1 = Math.max.apply(0, x);
+      s += '<line x1="' + X(a0) + '" y1="' + Y(g(a0)) + '" x2="' + X(a1) + '" y2="' + Y(g(a1)) + '" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" opacity=".55"/>';
+    }
+    L.forEach(function (a) { s += '<circle class="dot" cx="' + X(o.x(a)) + '" cy="' + Y(o.y(a)) + '" r="6" fill="' + col(a.tab) + '"/>'; });
+    L.forEach(function (a) {
+      var n = o.names[a.id]; if (!n || (n[2] && W < 620)) return; // 3つ目が 1 のラベルは狭い画面では省く
+      var left = n[1] === 'l';
+      s += '<text class="lab" x="' + (X(o.x(a)) + (left ? -11 : 11)) + '" y="' + (Y(o.y(a)) + 4) + '" text-anchor="' + (left ? 'end' : 'start') + '">' + n[0] + '</text>';
+    });
+    L.forEach(function (a, i) { s += '<circle class="hit" tabindex="0" role="img" aria-label="' + esc(a.t) + ' 視聴' + a.v + '回 高評価' + a.k + ' 長さ' + mmss(a.dur) + '" data-i="' + i + '" cx="' + X(o.x(a)) + '" cy="' + Y(o.y(a)) + '" r="12"/>'; });
+    el.innerHTML = s + '</svg>';
+    hover(el, function (i) { return info(L[i]); });
+  }
+
+  /* ---- 日ごとの増加 ---- */
+  function daily(el) {
+    var W = el.clientWidth, H = 260, l = 34, r = 4, t = 24, b = 34, max = 120, min = -5;
+    var Y = function (y) { return t + (max - y) / (max - min) * (H - t - b); }, step = (W - l - r) / DAILY.length, w = Math.min(24, step * 0.66);
+    var bar = function (x, top, bottom, c) { // 上端だけ角を丸めた棒
+      var h = bottom - top, q = Math.min(4, h);
+      return h <= 0 ? '' : '<path fill="' + c + '" d="M' + x + ' ' + bottom + 'V' + (top + q) + 'q0 ' + -q + ' ' + q + ' ' + -q + 'h' + (w - 2 * q) + 'q' + q + ' 0 ' + q + ' ' + q + 'V' + bottom + 'z"/>';
+    };
+    var s = '<svg height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="日ごとに増えた視聴回数の棒グラフ">';
+    [0, 40, 80, 120].forEach(function (y) { s += '<line class="' + (y ? 'grid' : 'base') + '" x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(y) + '" y2="' + Y(y) + '"/><text x="' + (l - 7) + '" y="' + (Y(y) + 4) + '" text-anchor="end">' + y + '</text>'; });
+    s += '<text x="0" y="11">増えた回数</text>';
+    DAILY.forEach(function (d, i) {
+      var x = l + step * i + (step - w) / 2, nw = d[1], rest = d[2], gap = rest && nw > 0 ? 2 : 0;
+      if (rest) s += nw > 0 ? '<rect x="' + x + '" y="' + Y(rest) + '" width="' + w + '" height="' + (Y(0) - Y(rest)) + '" fill="var(--c-rest)"/>' : bar(x, Y(rest), Y(0), 'var(--c-rest)');
+      if (nw > 0) s += bar(x, Y(rest + nw) - gap, Y(rest) - gap, 'var(--c-streams)');
+      if (nw < 0) s += '<rect x="' + x + '" y="' + Y(0) + '" width="' + w + '" height="' + (Y(nw) - Y(0)) + '" fill="var(--c-streams)"/>';
+      if (nw + rest >= (W > 620 ? 25 : 40)) s += '<text class="lab" x="' + (x + w / 2) + '" y="' + (Y(nw + rest) - 8) + '" text-anchor="middle">' + sg(nw + rest) + '</text>';
+      if (W > 620 || i % 4 === 0) s += '<text x="' + (x + w / 2) + '" y="' + (H - 10) + '" text-anchor="middle">' + md(d[0]) + '</text>';
+      s += '<rect class="hit" tabindex="0" role="img" aria-label="' + md(d[0]) + ' 新しい配信3本 ' + sg(nw) + ' それ以外 ' + sg(rest) + '" data-i="' + i + '" x="' + (l + step * i) + '" y="' + t + '" width="' + step + '" height="' + (H - t - b) + '"/>';
+    });
+    el.innerHTML = s + '</svg>';
+    hover(el, function (i) { var d = DAILY[i]; return '<b>' + md(d[0]) + '（合計 ' + sg(d[1] + d[2]) + '）</b>新しい配信3本 ' + sg(d[1]) + '<br>それ以外の21本 ' + sg(d[2]); });
+  }
+
+  function draw() {
+    scatter($('p-likes'), V, { log: true, x0: 20, x1: 800, y1: 16, xt: [25, 50, 100, 200, 400, 800], yt: [0, 4, 8, 12, 16], xn: '視聴回数（対数目盛）', yn: '高評価数', label: '視聴回数と高評価数の散布図',
+      x: function (a) { return a.v; }, y: function (a) { return a.k; },
+      names: { sErIfWx6EwE: ['初配信', 'r'], gRzuACAWLJA: ['ポップガードの重要性', 'l', 1], AL59FXV0rOo: ['11/29の配信', 'r'], eXRgWG96lik: ['なここのこれから', 'r'], wwhc5CdhvFM: ['12/19の配信', 'r', 1] } });
+    scatter($('p-len'), V.filter(function (a) { return a.tab === 'streams' && a.id !== SKIP; }), { x0: 44, x1: 72, y1: 280, xt: [45, 50, 55, 60, 65, 70], yt: [0, 70, 140, 210, 280], xn: '配信の長さ（分）', yn: '視聴回数', fit: true, label: '配信の長さと視聴回数の散布図',
+      x: function (a) { return a.dur / 60; }, y: function (a) { return a.v; },
+      names: { sErIfWx6EwE: ['初配信', 'l'], AL59FXV0rOo: ['11/29', 'l'], Q3CBdbN64Uk: ['9/19', 'r'], '9N7pXhEWPwQ': ['11/19', 'r'] } });
+    daily($('p-day'));
+  }
+
+  /* ---- 相関 ---- */
+  function norm(x) { // 平均0・長さ1にそろえる（積の合計が相関係数になる）
+    var m = mean(x), y = x.map(function (a) { return a - m; }), s = Math.sqrt(y.reduce(function (a, b) { return a + b * b; }, 0));
+    return y.map(function (a) { return a / s; });
+  }
+  function ranks(x) { return x.map(function (a) { var lt = 0, eq = 0; x.forEach(function (b) { if (b < a) lt++; else if (b === a) eq++; }); return lt + (eq + 1) / 2; }); }
+  function dot(a, b) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
+  function corr(x, y) {
+    x = norm(x); y = norm(y);
+    var r = dot(x, y), c = 0, N = 20000, z = y.slice(), seed = 919; // 乱数を固定し、毎回同じ結果にする
+    for (var n = 0; n < N; n++) {
+      for (var i = z.length - 1; i > 0; i--) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        var j = Math.floor(seed / 4294967296 * (i + 1)), t = z[i]; z[i] = z[j]; z[j] = t;
+      }
+      if (Math.abs(dot(x, z)) >= Math.abs(r) - 1e-12) c++;
+    }
+    return { r: r, p: (c + 1) / (N + 1) };
+  }
+  var ROWS = [['v', '視聴回数'], ['k', '高評価数'], ['dur', '長さ'], ['age', '公開からの日数'], ['tl', 'タイトルの文字数'], ['we', '土日に公開']];
+  var COLS = [['v', '視聴回数', 0], ['v', '視聴順位', 1], ['k', '高評価数', 0], ['rate', '高評価率', 0]];
+  var cache = {};
+  function table(g) {
+    var L = V.filter(function (a) { return a.id !== SKIP && (g === 'all' || a.tab === g); });
+    var get = function (k) { return L.map(function (a) { return a[k]; }); };
+    return '<thead><tr><th></th>' + COLS.map(function (c) { return '<th scope="col">' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      ROWS.map(function (w) {
+        return '<tr><th scope="row" class="l">' + w[1] + '</th>' + COLS.map(function (c) {
+          if (c[0] === w[0]) return '<td>—</td>';
+          var o = c[2] ? corr(ranks(get(w[0])), ranks(get(c[0]))) : corr(get(w[0]), get(c[0]));
+          return '<td style="background:rgba(var(--' + (o.r < 0 ? 'neg' : 'pos') + '),' + (Math.abs(o.r) * 0.45).toFixed(2) + ')" title="p=' + o.p.toFixed(3) + '">' + (o.r < 0 ? '−' : '＋') + Math.abs(o.r).toFixed(2) + (o.p < 0.05 ? '＊' : '') + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody>';
+  }
+  function show(g) { $('t-corr').innerHTML = cache[g] || (cache[g] = table(g)); }
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.seg button').forEach(function (c) { c.setAttribute('aria-pressed', c === b); });
+      show(b.dataset.g);
+    });
+  });
+
+  /* ---- 全データの表 ---- */
+  $('t-data').innerHTML = '<thead><tr>' + ['種類', '順位', 'タイトル', '公開日', '長さ', '視聴回数', '高評価', '高評価率', '記録中の増加'].map(function (h) { return '<th scope="col">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    [].concat(of('videos'), of('streams'), of('shorts')).map(function (a) {
+      return '<tr><td class="l">' + NAME[a.tab] + '</td><td>' + a.rank + '</td><td class="t"><a href="' + url(a) + '">' + esc(a.t) + '</a></td><td>' + a.pub + '（' + a.wd + '）</td><td>' + mmss(a.dur) + '</td><td>' + a.v + '</td><td>' + a.k + '</td><td>' + a.rate.toFixed(1) + '%</td><td>' + sg(a.v - a.first) + '</td></tr>';
+    }).join('') + '</tbody>';
+
+  draw();
+  show('videos');
+  var lastW = innerWidth;
+  addEventListener('resize', function () { if (innerWidth !== lastW) { lastW = innerWidth; draw(); } });
+})();
+</script>
+</body>
+</html>
