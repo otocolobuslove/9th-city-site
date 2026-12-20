@@ -53,13 +53,9 @@
   function load() {
     try {
       const s = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
-      if (!s || !Array.isArray(s.ids) || s.phase === "start" || s.ids.length !== PHOTOS || !s.ids.every(byId)) return;
-      state.ids = s.ids;
-      // 途中で読み込み直したら、同じ写真のまま、最初の画面の「続きから」で考える時間へ戻れる
-      if (s.phase === "answer") {
-        state.phase = "answer";
-        state.seen = Array.isArray(s.seen) ? s.seen.filter(byId) : [...s.ids];
-      }
+      if (!s || !Array.isArray(s.ids) || s.phase !== "answer" || s.ids.length !== PHOTOS || !s.ids.every(byId)) return;
+      // 答え合わせの画面だけは、読み込み直しても同じ内容を出す（途中だったときは最初の画面から）
+      state = { phase: "answer", ids: s.ids, at: 0, seen: Array.isArray(s.seen) ? s.seen.filter(byId) : [...s.ids] };
     } catch { /* 保存が使えない・壊れているときは最初から */ }
   }
   function save() {
@@ -230,14 +226,6 @@
     go("answer");
   }
 
-  // 読み込み直したあとの「続きから」
-  async function resume() {
-    readyAudio();
-    state.seen = [...state.ids];
-    const now = ++run;
-    if (await loadShots() && now === run) think();
-  }
-
   // ===== 画面 =====
   function answerCard(id, i) {
     const s = byId(id);
@@ -258,7 +246,6 @@
   function render() {
     const { phase, ids, at } = state;
     $("start").hidden = phase !== "start";
-    $("resume").hidden = !ids.length;
     $("play").hidden = !["flash", "think", "talk"].includes(phase);
     $("answer").hidden = phase !== "answer";
     document.body.classList.toggle("talk", phase === "talk");
@@ -298,7 +285,6 @@
   for (const b of document.querySelectorAll(".begin")) b.addEventListener("click", flash);
   $("sound").addEventListener("click", toggleSound);
   showSound();
-  $("resume").addEventListener("click", resume);
   $("skip").addEventListener("click", talk);
   $("next").addEventListener("click", nextTalk);
   for (const b of document.querySelectorAll(".reset")) b.addEventListener("click", () => go("start", { ids: [], at: 0, seen: [] }));
