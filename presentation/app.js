@@ -262,6 +262,7 @@
     $("answer").hidden = phase !== "answer";
     document.body.classList.toggle("talk", phase === "talk");
     $("timer").hidden = phase === "flash";
+    $("sound-row").hidden = phase === "flash";
     $("think").hidden = phase !== "think";
     $("card").hidden = phase !== "talk";
     $("flash-note").textContent = "";
