@@ -185,6 +185,7 @@
     if (now !== run) return;
     if (!ok) {
       $("flash-note").textContent = "画像を読み込めませんでした。最初の画面からやり直してください。";
+      $("quit").hidden = false;
       return;
     }
     $("flash-note").textContent = "";
@@ -263,6 +264,7 @@
     document.body.classList.toggle("talk", phase === "talk");
     $("timer").hidden = phase === "flash";
     $("sound-row").hidden = phase === "flash";
+    $("quit").hidden = phase === "flash"; // 画像を読み込めなかったときだけ、flash() で出す
     $("think").hidden = phase !== "think";
     $("card").hidden = phase !== "talk";
     $("flash-note").textContent = "";
