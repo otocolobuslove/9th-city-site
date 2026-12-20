@@ -47,10 +47,9 @@
   button.ghost { background: var(--paper); color: var(--text); border-color: var(--muted); font-weight: normal; }
   :is(button, a, input):focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
   .center { text-align: center; margin: 0; }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .actions { display: flex; gap: 12px; justify-content: center; margin: 0; }
+  .actions button { padding-inline: 14px; white-space: nowrap; }
 
-  #quit { display: flex; gap: 12px; justify-content: center; margin: 0; }
-  #quit button { padding-inline: 14px; white-space: nowrap; }
   .no { display: inline-block; background: var(--accent); color: var(--accent-ink); border-radius: 6px; padding: 0 10px; margin-right: 10px; }
 
   /* 残り時間 */
@@ -103,7 +102,7 @@
     main:has(#answer:not([hidden])) { max-width: 1200px; }
     #answer-list li { display: grid; grid-template-columns: 2fr 3fr; gap: 24px; align-items: start; }
   }
-  @media (max-width: 560px) { .card { padding: 16px; } .actions > *, .actions button { width: 100%; } .big { font-size: 1.1rem; padding: 14px 12px; } #answer-list img { margin-bottom: 12px; } }
+  @media (max-width: 560px) { .card { padding: 16px; } .big { font-size: 1.1rem; padding: 14px 12px; } #answer-list img { margin-bottom: 12px; } }
 </style>
 </head>
 <body>
@@ -148,17 +147,14 @@
     <section class="card" id="think">
       <p class="lead">いま見えた画像のPR文を考えよう！</p>
     </section>
-    <p id="quit"><button type="button" class="ghost reset">最初の画面へ</button><button type="button" id="skip">PRを始める</button><button type="button" id="next"></button></p>
+    <p class="actions" id="quit"><button type="button" class="ghost reset">最初の画面へ</button><button type="button" id="skip">PRを始める</button><button type="button" id="next"></button></p>
   </div>
 
   <!-- 答え合わせ -->
   <section id="answer" hidden>
     <h2>答え合わせ</h2>
     <ol id="answer-list"></ol>
-    <div class="actions">
-      <button type="button" class="big begin">次の問題へ</button>
-      <button type="button" class="ghost reset">最初の画面へ</button>
-    </div>
+    <p class="actions"><button type="button" class="ghost reset">最初の画面へ</button><button type="button" class="begin">次の問題へ</button></p>
   </section>
 
   <!-- 確認用の一覧（?check） -->
