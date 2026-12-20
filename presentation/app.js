@@ -1,10 +1,10 @@
 // 旭川フラッシュPR
-// お題（名所・名物）のデータは spots.js、写真は photos/ に分けている。
+// お題（名所・名物）のデータは spots.js、画像は photos/ に分けている。
 "use strict";
 (() => {
   // ===== 設定 =====
-  const PHOTOS = 6; // 1回に出す写真の枚数
-  const FLASH_SEC = 1.8; // 最初に全部の写真を見せる時間（秒）。1枚あたりは これ÷枚数
+  const PHOTOS = 6; // 1回に出す画像の枚数
+  const FLASH_SEC = 1.8; // 最初に全部の画像を見せる時間（秒）。1枚あたりは これ÷枚数
   const THINK_SEC = 30; // 考える時間（秒）
   const TALK_SEC = 180; // PRの時間（全部の画像を合わせた秒）
   const WARN_SEC = 5; // 残りがこの秒数になったら、音と色で知らせる
@@ -32,7 +32,7 @@
     return a;
   }
 
-  // お題の写真。answer のとき（答え合わせ）だけ、代わりの文に名前を入れる
+  // お題の画像。answer のとき（答え合わせ）だけ、代わりの文に名前を入れる
   function photo(spot, answer) {
     const img = new Image();
     img.alt = answer ? spot.name : "お題の画像";
@@ -44,10 +44,10 @@
   }
 
   // ===== 状態 =====
-  // phase: start（最初の画面） / flash（写真を一気に見せる） / think（考える） / talk（PR） / answer（答え合わせ）
+  // phase: start（最初の画面） / flash（画像を一気に見せる） / think（考える） / talk（PR） / answer（答え合わせ）
   // ids: いまの回のお題の id（出す順） / at: PR中の画像の番号（0から） / seen: 最初の画面を出てから使ったお題の id
   let state = { phase: "start", ids: [], at: 0, seen: [] };
-  let shots = []; // ids と同じ順の写真（読み込み済み）
+  let shots = []; // ids と同じ順の画像（読み込み済み）
   let run = 0; // 画面が替わるたびに増やす。待っている間に別の画面へ移ったら続きをやめる
 
   function load() {
@@ -160,7 +160,7 @@
     return rest.slice(0, PHOTOS).map((s) => s.id);
   }
 
-  // 全部の写真を読み込む。読み込めたら true
+  // 全部の画像を読み込む。読み込めたら true
   async function loadShots() {
     shots = state.ids.map((id) => photo(byId(id)));
     try {

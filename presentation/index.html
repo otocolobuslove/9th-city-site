@@ -62,7 +62,7 @@
   #flash-note { text-align: center; font-weight: bold; color: var(--on-page); margin: 0; }
   #flash-note:empty { display: none; }
 
-  /* お題の写真。--ratio は横÷縦（app.js で入れる） */
+  /* お題の画像。--ratio は横÷縦（app.js で入れる） */
   #view img, #check-list img {
     display: block; width: min(100%, calc(var(--max) * var(--ratio, 1.5))); aspect-ratio: var(--ratio, 1.5);
     margin: 0 auto 18px; --max: 70vh;
@@ -76,7 +76,7 @@
   #check-list img { --max: 260px; margin: 4px 0; }
   #check-list p { margin: 4px 0 12px; }
 
-  /* PR中。広い画面では左に写真、右に残り時間とボタン */
+  /* PR中。広い画面では左に画像、右に残り時間とボタン */
   body.talk #time { font-size: 4rem; }
   body.talk #timer { padding: 10px 16px; }
   @media (min-width: 900px) {
@@ -114,13 +114,13 @@
   <!-- 最初の画面 -->
   <div id="start">
     <section class="card">
-      <p class="lead">旭川の名所や名物の画像が複数枚、一瞬だけ表示されます。見えたものに関する知識を思い出してPRしてみましょう。</p>
+      <p class="lead">旭川の名所や名物の画像が複数枚、一瞬だけ表示されます。見えたものに関する知識を思い出して、PR文を考えて短い紹介をしてみましょう。</p>
       <p class="center"><button type="button" class="big begin">スタート</button></p>
     </section>
     <section class="card">
       <h2>進め方</h2>
       <ol class="steps">
-        <li>「スタート」を押すと、写真<span data-photos></span>枚が<span id="flash-sec"></span>の間に次々と表示されます。</li>
+        <li>「スタート」を押すと、画像<span data-photos></span>枚が<span id="flash-sec"></span>の間に次々と表示されます。</li>
         <li>その後シンキングタイムが<span id="think-sec"></span>与えられます。この間に、表示された画像に関してPR文を考えてください。</li>
         <li>画像が1枚ずつ表示されます。合計<span data-talk></span>間で<span data-photos></span>枚分のPRをしてください。1つの画像のPRが終わったら、ボタン押下で次の画像に移ってください。<span data-talk></span>経過で強制終了です。</li>
         <li>最後に答え合わせです。画像の名前とPRの模範回答例が表示されます。</li>
