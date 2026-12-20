@@ -59,6 +59,7 @@
   #time { display: block; font-size: clamp(4.5rem, 22vw, 9rem); font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
   #timer.warn { border-color: var(--danger); color: var(--danger); }
   #think { text-align: center; }
+  #think .lead { margin: 0; }
   #flash-note { text-align: center; font-weight: bold; color: var(--on-page); margin: 0; }
   #flash-note:empty { display: none; }
 
@@ -146,9 +147,8 @@
     <div id="view"></div>
     <section class="card" id="think">
       <p class="lead">いま見えた画像のPR文を考えよう！</p>
-      <button type="button" id="skip">PRを始める</button>
     </section>
-    <p id="quit"><button type="button" class="ghost reset">最初の画面へ</button><button type="button" id="next"></button></p>
+    <p id="quit"><button type="button" class="ghost reset">最初の画面へ</button><button type="button" id="skip">PRを始める</button><button type="button" id="next"></button></p>
   </div>
 
   <!-- 答え合わせ -->

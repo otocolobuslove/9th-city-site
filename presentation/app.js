@@ -252,7 +252,7 @@
     $("timer").hidden = phase === "flash";
     $("sound-row").hidden = phase === "flash";
     $("quit").hidden = phase === "flash"; // 画像を読み込めなかったときだけ、flash() で出す
-    $("think").hidden = phase !== "think";
+    $("think").hidden = $("skip").hidden = phase !== "think";
     $("count").hidden = $("next").hidden = phase !== "talk";
     $("flash-note").textContent = "";
     $("view").classList.remove("all");
