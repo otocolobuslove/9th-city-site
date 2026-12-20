@@ -266,11 +266,12 @@
     $("sound-row").hidden = phase === "flash";
     $("quit").hidden = phase === "flash"; // 画像を読み込めなかったときだけ、flash() で出す
     $("think").hidden = phase !== "think";
-    $("card").hidden = phase !== "talk";
+    $("count").hidden = $("next").hidden = phase !== "talk";
     $("flash-note").textContent = "";
     $("view").classList.remove("all");
     $("view").replaceChildren(...(phase === "talk" ? [shots[at]] : []));
     if (phase === "talk") {
+      $("count").style.setProperty("--ratio", shots[at].naturalWidth / shots[at].naturalHeight);
       $("no").textContent = `${at + 1} / ${ids.length}枚目`;
       $("next").textContent = at + 1 < ids.length ? "次の画像へ" : "答え合わせへ";
     }

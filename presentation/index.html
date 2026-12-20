@@ -49,7 +49,8 @@
   .center { text-align: center; margin: 0; }
   .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 
-  #card h2 { margin: 0 0 16px; }
+  #quit { display: flex; gap: 12px; justify-content: center; margin: 0; }
+  #quit button { padding-inline: 14px; white-space: nowrap; }
   .no { display: inline-block; background: var(--accent); color: var(--accent-ink); border-radius: 6px; padding: 0 10px; margin-right: 10px; }
 
   /* 残り時間 */
@@ -66,6 +67,8 @@
     display: block; width: min(100%, calc(var(--max) * var(--ratio, 1.5))); aspect-ratio: var(--ratio, 1.5);
     margin: 0 auto 18px; --max: 70vh;
   }
+  /* 何枚目か。画像の左上に揃うよう、画像と同じ幅にする */
+  #count { width: min(100%, calc(var(--max) * var(--ratio, 1.5))); margin: 0 auto 8px; font-size: 1.1rem; font-weight: bold; color: var(--on-page); --max: 70vh; }
   #view img { border: 3px solid var(--line); border-radius: 14px; }
   #view.all { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: center; }
   #view.all img { margin: 0; }
@@ -73,16 +76,18 @@
   #check-list img { --max: 260px; margin: 4px 0; }
   #check-list p { margin: 4px 0 12px; }
 
-  /* PR中。広い画面では左に写真、右に残り時間 */
+  /* PR中。広い画面では左に写真、右に残り時間とボタン */
   body.talk #time { font-size: 4rem; }
   body.talk #timer { padding: 10px 16px; }
   @media (min-width: 900px) {
     body.talk main { max-width: 1700px; padding-top: 12px; }
     body.talk h1 { font-size: 1.4rem; margin: 0 0 10px; }
-    body.talk #play { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto auto 1fr; column-gap: 18px; }
-    body.talk #view { grid-column: 1; grid-row: 1 / 4; }
-    body.talk #view img { --max: calc(100vh - 90px); }
-    body.talk :is(#timer, #card, #play > .center) { grid-column: 2; }
+    body.talk #play { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto auto 1fr; align-items: start; column-gap: 18px; }
+    body.talk #count { grid-column: 1; grid-row: 1; }
+    body.talk #view { grid-column: 1; grid-row: 2 / 4; }
+    body.talk :is(#count, #view img) { --max: calc(100vh - 130px); }
+    body.talk #timer { grid-column: 2; grid-row: 1 / 3; }
+    body.talk #quit { grid-column: 2; grid-row: 3; }
   }
 
   /* 答え合わせ */
@@ -138,16 +143,13 @@
       <span id="time" role="timer"></span>
     </section>
     <p id="flash-note" role="status"></p>
+    <p id="count"><span class="no" id="no"></span>PR中</p>
     <div id="view"></div>
     <section class="card" id="think">
       <p class="lead">いま見えた画像のPR文を考えよう！</p>
       <button type="button" id="skip">PRを始める</button>
     </section>
-    <section class="card" id="card">
-      <h2><span class="no" id="no"></span>PR中</h2>
-      <button type="button" id="next"></button>
-    </section>
-    <p class="center" id="quit"><button type="button" class="ghost reset">最初の画面へ</button></p>
+    <p id="quit"><button type="button" class="ghost reset">最初の画面へ</button><button type="button" id="next"></button></p>
   </div>
 
   <!-- 答え合わせ -->
