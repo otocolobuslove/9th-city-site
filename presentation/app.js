@@ -9,6 +9,7 @@
   const TALK_SEC = 180; // PRの時間（全部の画像を合わせた秒）
   const WARN_SEC = 5; // 残りがこの秒数になったら、音と色で知らせる
   const STORAGE_KEY = "9th-city-site/presentation/v5"; // 途中保存（sessionStorage）のキー
+  const SOUND_KEY = "9th-city-site/presentation/sound"; // 効果音のオンオフ（localStorage）のキー
 
   const SPOTS = window.SPOTS;
   const TITLE = document.title;
@@ -44,8 +45,8 @@
 
   // ===== 状態 =====
   // phase: start（最初の画面） / flash（写真を一気に見せる） / think（考える） / talk（PR） / answer（答え合わせ）
-  // ids: いまの回のお題の id（出す順） / at: PR中の画像の番号（0から）
-  let state = { phase: "start", ids: [], at: 0 };
+  // ids: いまの回のお題の id（出す順） / at: PR中の画像の番号（0から） / seen: 最初の画面を出てから使ったお題の id
+  let state = { phase: "start", ids: [], at: 0, seen: [] };
   let shots = []; // ids と同じ順の写真（読み込み済み）
   let run = 0; // 画面が替わるたびに増やす。待っている間に別の画面へ移ったら続きをやめる
 
@@ -55,7 +56,10 @@
       if (!s || !Array.isArray(s.ids) || s.phase === "start" || s.ids.length !== PHOTOS || !s.ids.every(byId)) return;
       state.ids = s.ids;
       // 途中で読み込み直したら、同じ写真のまま、最初の画面の「続きから」で考える時間へ戻れる
-      if (s.phase === "answer") state.phase = "answer";
+      if (s.phase === "answer") {
+        state.phase = "answer";
+        state.seen = Array.isArray(s.seen) ? s.seen.filter(byId) : [...s.ids];
+      }
     } catch { /* 保存が使えない・壊れているときは最初から */ }
   }
   function save() {
@@ -64,6 +68,20 @@
 
   // ===== 音（Web Audio API でその場で作る） =====
   let audio = null;
+  let soundOn = true;
+  try { soundOn = localStorage.getItem(SOUND_KEY) !== "off"; } catch { /* 読めないときはオン */ }
+
+  function showSound() {
+    $("sound").textContent = `効果音：${soundOn ? "オン" : "オフ"}`;
+    $("sound").setAttribute("aria-pressed", soundOn);
+  }
+  function toggleSound() {
+    soundOn = !soundOn;
+    try { localStorage.setItem(SOUND_KEY, soundOn ? "on" : "off"); } catch { /* 保存できなくても切り替わる */ }
+    showSound();
+    readyAudio();
+    play([880]); // オンにしたときは、鳴るかどうかを確かめられるように1回鳴らす
+  }
 
   // ボタンを押したときに用意しておかないと、ブラウザに止められる
   function readyAudio() {
@@ -73,7 +91,7 @@
     audio.resume().catch(() => {});
   }
   function play(freqs) {
-    if (!audio) return;
+    if (!audio || !soundOn) return;
     freqs.forEach((freq, i) => {
       const t = audio.currentTime + i * 0.18;
       const osc = audio.createOscillator();
@@ -132,8 +150,13 @@
     window.scrollTo(0, 0);
   }
 
+  // 使っていないお題から選ぶ。足りなくなったら、直前の回だけを除いて選び直す
   function pick() {
-    const rest = [...SPOTS];
+    let rest = SPOTS.filter((s) => !state.seen.includes(s.id));
+    if (rest.length < PHOTOS) {
+      state.seen = [...state.ids];
+      rest = SPOTS.filter((s) => !state.seen.includes(s.id));
+    }
     for (let i = rest.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [rest[i], rest[j]] = [rest[j], rest[i]];
@@ -154,7 +177,8 @@
 
   async function flash() {
     readyAudio();
-    go("flash", { ids: pick(), at: 0 });
+    const ids = pick();
+    go("flash", { ids, at: 0, seen: [...state.seen, ...ids] });
     const now = run;
     $("flash-note").textContent = "画像を読み込み中…";
     const ok = await loadShots();
@@ -208,6 +232,7 @@
   // 読み込み直したあとの「続きから」
   async function resume() {
     readyAudio();
+    state.seen = [...state.ids];
     const now = ++run;
     if (await loadShots() && now === run) think();
   }
@@ -267,10 +292,12 @@
   for (const e of document.querySelectorAll("[data-talk]")) e.textContent = duration(TALK_SEC);
 
   for (const b of document.querySelectorAll(".begin")) b.addEventListener("click", flash);
+  $("sound").addEventListener("click", toggleSound);
+  showSound();
   $("resume").addEventListener("click", resume);
   $("skip").addEventListener("click", talk);
   $("next").addEventListener("click", nextTalk);
-  for (const b of document.querySelectorAll(".reset")) b.addEventListener("click", () => go("start", { ids: [], at: 0 }));
+  for (const b of document.querySelectorAll(".reset")) b.addEventListener("click", () => go("start", { ids: [], at: 0, seen: [] }));
 
   if (new URLSearchParams(location.search).has("check")) {
     renderCheck();
